@@ -150,13 +150,13 @@ const greenButton = `${pillButton} bg-forest px-5 py-3 text-xs text-white shadow
 function Brand() {
   return (
     <a className="flex items-center gap-2.5 text-white" href="#home" aria-label="Reyalo Estate home">
-      <img className="h-10 w-10 object-contain" src="/logo-icon.webp" alt="" />
-      <span className="font-display text-[22px] font-extrabold tracking-[-1.4px] leading-none">
+      <img className="h-30 w-20 object-contain" src="/logo.webp" alt="" />
+      {/* <span className="font-display text-[22px] font-extrabold tracking-[-1.4px] leading-none">
         reyalo<span className="text-gold-light">.</span>
         <small className="mt-1.5 block font-body text-[7px] font-semibold tracking-[.34em]">
           ESTATE
         </small>
-      </span>
+      </span> */}
     </a>
   );
 }
