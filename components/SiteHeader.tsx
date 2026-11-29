@@ -1,0 +1,19 @@
+import Link from "next/link";
+
+export function SiteHeader() {
+  return (
+    <header className="sticky top-0 z-30 border-b border-gold-light/20 bg-[linear-gradient(110deg,#0b1711_0%,#176344_52%,#0b1711_100%)] text-white shadow-[0_16px_36px_-24px_rgba(0,0,0,.9)]">
+      <div className="mx-auto flex h-[82px] w-[92%] max-w-7xl items-center justify-between md:h-[96px]">
+        <Link className="flex shrink-0 items-center rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-light" href="/" aria-label="Reyalo Estate home">
+          <img className="h-[68px] w-[78px] object-contain md:h-[84px] md:w-[96px]" src="/logo.webp" alt="Reyalo Estate" />
+        </Link>
+        <nav className="flex items-center gap-3 text-xs sm:gap-6">
+          <Link className="transition hover:text-gold-light" href="/buy">Buy</Link>
+          <Link className="transition hover:text-gold-light" href="/rent">Rent</Link>
+          <Link className="hidden transition hover:text-gold-light sm:inline" href="/services">Our Services</Link>
+          <Link className="rounded-full bg-gradient-to-r from-gold-light to-gold px-4 py-2.5 font-semibold text-deep shadow-glow transition hover:brightness-110" href="/contact">Contact</Link>
+        </nav>
+      </div>
+    </header>
+  );
+}

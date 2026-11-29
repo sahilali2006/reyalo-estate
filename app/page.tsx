@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -14,12 +14,14 @@ import {
   X,
 } from "lucide-react";
 import { FaEnvelope, FaPhoneAlt } from "react-icons/fa";
+import { FloatingContact } from "@/components/FloatingContact";
 
 type Listing = {
   id: string;
   title: string;
   location: string;
   city: string;
+  price: number;
   priceLabel: string;
   beds?: number;
   baths?: number;
@@ -36,7 +38,8 @@ const sampleListings: Listing[] = [
     title: "The quiet corner house",
     location: "Sushant Golf City",
     city: "Lucknow",
-    priceLabel: "₹1.25 Cr",
+    price: 12500000,
+    priceLabel: "â‚¹1.25 Cr",
     beds: 4,
     baths: 4,
     area: "2,450 sq ft",
@@ -50,7 +53,8 @@ const sampleListings: Listing[] = [
     title: "A little closer to the Ganga",
     location: "Assi, Varanasi",
     city: "Varanasi",
-    priceLabel: "₹82 Lakh",
+    price: 8200000,
+    priceLabel: "â‚¹82 Lakh",
     beds: 3,
     baths: 3,
     area: "1,680 sq ft",
@@ -64,7 +68,8 @@ const sampleListings: Listing[] = [
     title: "A plot with room to grow",
     location: "Mahubia Bagh",
     city: "Ghazipur",
-    priceLabel: "₹24.5 Lakh",
+    price: 2450000,
+    priceLabel: "â‚¹24.5 Lakh",
     area: "1,800 sq ft",
     type: "Plot",
     tag: "Verified location",
@@ -76,7 +81,8 @@ const sampleListings: Listing[] = [
     title: "Light-filled family home",
     location: "Rohania, Varanasi",
     city: "Varanasi",
-    priceLabel: "₹68 Lakh",
+    price: 6800000,
+    priceLabel: "â‚¹68 Lakh",
     beds: 3,
     baths: 2,
     area: "1,420 sq ft",
@@ -90,7 +96,8 @@ const sampleListings: Listing[] = [
     title: "Room for your next chapter",
     location: "Indira Nagar",
     city: "Lucknow",
-    priceLabel: "₹28,500 / mo",
+    price: 28500,
+    priceLabel: "â‚¹28,500 / mo",
     beds: 2,
     baths: 2,
     area: "1,050 sq ft",
@@ -104,7 +111,8 @@ const sampleListings: Listing[] = [
     title: "A storefront on the move",
     location: "Ghazipur City",
     city: "Ghazipur",
-    priceLabel: "₹45,000 / mo",
+    price: 45000,
+    priceLabel: "â‚¹45,000 / mo",
     area: "920 sq ft",
     type: "Commercial",
     tag: "High visibility",
@@ -120,8 +128,8 @@ function formatPrice(price: number, listingType: "sell" | "rent") {
   if (listingType === "rent") {
     return `${new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(price)} / mo`;
   }
-  if (price >= 10_000_000) return `₹${(price / 10_000_000).toFixed(2).replace(/\.00$/, "")} Cr`;
-  if (price >= 100_000) return `₹${(price / 100_000).toFixed(1).replace(/\.0$/, "")} Lakh`;
+  if (price >= 10_000_000) return `â‚¹${(price / 10_000_000).toFixed(2).replace(/\.00$/, "")} Cr`;
+  if (price >= 100_000) return `â‚¹${(price / 100_000).toFixed(1).replace(/\.0$/, "")} Lakh`;
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(price);
 }
 
@@ -132,6 +140,7 @@ function normalizeProperty(property: Record<string, any>): Listing {
     title: property.title,
     location: property.locality,
     city: property.city,
+    price: property.expectedPrice,
     priceLabel: formatPrice(property.expectedPrice, property.listingType),
     beds: property.bedrooms,
     baths: property.bathrooms,
@@ -149,14 +158,8 @@ const greenButton = `${pillButton} bg-forest px-5 py-3 text-xs text-white shadow
 
 function Brand() {
   return (
-    <a className="flex items-center gap-2.5 text-white" href="#home" aria-label="Reyalo Estate home">
-      <img className="h-30 w-20 object-contain" src="/logo.webp" alt="" />
-      {/* <span className="font-display text-[22px] font-extrabold tracking-[-1.4px] leading-none">
-        reyalo<span className="text-gold-light">.</span>
-        <small className="mt-1.5 block font-body text-[7px] font-semibold tracking-[.34em]">
-          ESTATE
-        </small>
-      </span> */}
+    <a className="flex shrink-0 items-center rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-light" href="#home" aria-label="Reyalo Estate home">
+      <img className="h-[68px] w-[78px] object-contain md:h-[84px] md:w-[96px]" src="/logo.webp" alt="Reyalo Estate" />
     </a>
   );
 }
@@ -267,6 +270,9 @@ export default function Home() {
   const [city, setCity] = useState("All cities");
   const [category, setCategory] = useState("All homes");
   const [query, setQuery] = useState("");
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
+  const [sort, setSort] = useState("newest");
   const [saved, setSaved] = useState<string[]>([]);
   const [selected, setSelected] = useState<Listing | null>(null);
   const [visitListing, setVisitListing] = useState<Listing | null>(null);
@@ -311,9 +317,11 @@ export default function Home() {
             ? item.type === "Commercial"
             : purpose === "Rent"
               ? (item.listingType ? item.listingType === "rent" : item.priceLabel.includes("/ mo"))
-              : (item.listingType ? item.listingType === "sell" : !item.priceLabel.includes("/ mo"))),
-     ),
-    [propertyListings, city, category, query, purpose],
+              : (item.listingType ? item.listingType === "sell" : !item.priceLabel.includes("/ mo"))) &&
+          (!minPrice || item.price >= Number(minPrice)) &&
+          (!maxPrice || item.price <= Number(maxPrice)),
+      ).sort((a, b) => sort === "price-low" ? a.price - b.price : sort === "price-high" ? b.price - a.price : 0),
+    [propertyListings, city, category, query, purpose, minPrice, maxPrice, sort],
   );
 
   async function submitOwnerListing(event: React.FormEvent<HTMLFormElement>) {
@@ -380,15 +388,15 @@ export default function Home() {
         </span>
       </div>
 
-      <header className="relative z-30 flex h-[72px] items-center justify-between bg-forest px-[5%] text-white shadow-[0_12px_32px_-22px_rgba(0,0,0,.8)] md:h-[82px] md:px-[7%]">
+      <header className="sticky top-0 z-40 flex h-[82px] items-center justify-between border-b border-gold-light/20 bg-[linear-gradient(110deg,#0b1711_0%,#176344_52%,#0b1711_100%)] px-[5%] text-white shadow-[0_16px_36px_-24px_rgba(0,0,0,.9)] md:h-[96px] md:px-[7%]">
         <Brand />
         <nav
-          className={`absolute left-0 right-0 top-full flex-col gap-5 border-t border-white/10 bg-forest px-[5%] py-5 shadow-card md:static md:flex md:flex-row md:items-center md:gap-9 md:border-0 md:bg-transparent md:p-0 md:shadow-none ${
+          className={`absolute left-0 right-0 top-full flex-col gap-5 border-t border-gold-light/20 bg-deep px-[5%] py-5 shadow-card md:static md:flex md:flex-row md:items-center md:gap-7 md:border-0 md:bg-transparent md:p-0 md:shadow-none ${
             mobileMenuOpen ? "flex" : "hidden"
           }`}
         >
-          <a className="text-sm text-white/90 transition hover:text-gold-light" href="#properties" onClick={() => setMobileMenuOpen(false)}>Buy</a>
-          <a className="text-sm text-white/90 transition hover:text-gold-light" href="#properties" onClick={() => { setPurpose("Rent"); setMobileMenuOpen(false); }}>Rent</a>
+          <a className="text-sm text-white/90 transition hover:text-gold-light" href="/buy" onClick={() => setMobileMenuOpen(false)}>Buy</a>
+          <a className="text-sm text-white/90 transition hover:text-gold-light" href="/rent" onClick={() => setMobileMenuOpen(false)}>Rent</a>
           <a className="text-sm text-white/90 transition hover:text-gold-light" href="#sell" onClick={() => { setFormOpen(true); setMobileMenuOpen(false); }}>Sell</a>
           <a className="text-sm text-white/90 transition hover:text-gold-light" href="#about" onClick={() => setMobileMenuOpen(false)}>Our story</a>
         </nav>
@@ -396,7 +404,7 @@ export default function Home() {
           <a className="hidden items-center gap-2 text-xs font-semibold text-white lg:inline-flex" href="tel:+919876543210">
             <FaPhoneAlt className="text-gold-light" aria-hidden="true" /> +91 98765 43210
           </a>
-          <button className={`${pillButton} hidden border border-white/50 px-4 py-2.5 text-xs text-white hover:border-gold-light hover:bg-white/10 sm:inline-flex`} onClick={() => setFormOpen(true)}>
+          <button className={`${pillButton} hidden bg-gradient-to-r from-gold-light to-gold px-5 py-3 text-xs text-deep shadow-glow hover:brightness-110 sm:inline-flex`} onClick={() => setFormOpen(true)}>
             List your property <ArrowRight size={15} />
           </button>
           <button
@@ -417,14 +425,14 @@ export default function Home() {
         />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-deep/95 via-deep/70 to-deep/15" />
         <div className="mx-auto w-[90%] max-w-6xl pb-28 pt-20 md:pb-24 md:pt-24">
-          <div className="animate-fade-up max-w-3xl">
+          <div className="animate-fade-up motion-reduce:animate-none max-w-3xl">
             <Eyebrow light>A more personal way to find home</Eyebrow>
             <h1 className="mt-6 font-serif text-5xl font-medium leading-[1.08] tracking-tight sm:text-6xl lg:text-7xl">
               Find a place<br />that feels like <em className="text-gold-light">yours.</em>
             </h1>
             <p className="mt-5 max-w-xl text-sm leading-7 text-white/80">
               Good homes. Good people. A little more local knowledge.
-              <br className="hidden sm:block" /> Let’s find the right place to begin.
+              <br className="hidden sm:block" /> Letâ€™s find the right place to begin.
             </p>
 
             <div className="mt-8 max-w-3xl rounded-3xl border border-white/50 bg-white p-3 text-ink shadow-[0_24px_75px_-28px_rgba(16,185,129,.55),0_30px_70px_-35px_rgba(218,190,111,.65)] sm:p-5">
@@ -446,7 +454,7 @@ export default function Home() {
                     className="min-w-0 flex-1 bg-transparent text-xs text-ink outline-none placeholder:text-slate-400"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Try ‘a sunny 3 bed in Varanasi’"
+                    placeholder="Try â€˜a sunny 3 bed in Varanasiâ€™"
                     aria-label="Search properties"
                   />
                 </label>
@@ -456,7 +464,7 @@ export default function Home() {
                     {cities.map((name) => <option key={name}>{name}</option>)}
                   </select>
                 </label>
-                <a className={`${greenButton} min-h-12 px-5`} href="#properties">
+                <a className={`${greenButton} min-h-12 px-5`} href={purpose === "Rent" ? "/rent" : "/buy"}>
                   <Search size={17} /> <span>Find a home</span>
                 </a>
               </div>
@@ -482,9 +490,9 @@ export default function Home() {
       <section className="grid gap-5 border-b border-emerald-950/5 bg-emerald-50/70 px-[5%] py-7 sm:grid-cols-2 lg:grid-cols-4 lg:px-[7%]">
         <p className="font-serif text-lg leading-tight text-forest">Rooted here.<br /><strong>Ready to help.</strong></p>
         {[
-          ["✳", "Local, by nature", "We know these neighbourhoods"],
-          ["⌂", "People over paperwork", "A simpler way to find your place"],
-          ["↗", "Here for the whole move", "From first look to key handover"],
+          ["âœ³", "Local, by nature", "We know these neighbourhoods"],
+          ["âŒ‚", "People over paperwork", "A simpler way to find your place"],
+          ["â†—", "Here for the whole move", "From first look to key handover"],
         ].map(([icon, title, caption]) => (
           <div className="flex items-center gap-3 border-emerald-900/10 sm:border-l sm:pl-5" key={title}>
             <span className="font-serif text-2xl text-gold">{icon}</span>
@@ -499,7 +507,7 @@ export default function Home() {
             <Eyebrow>A few places to start</Eyebrow>
             <h2 className="mt-4 font-serif text-4xl font-medium leading-tight text-forest sm:text-5xl">Homes with a little<br /><em>something about them.</em></h2>
           </div>
-          <a className="inline-flex w-fit items-center gap-3 rounded-full border border-emerald-900/15 px-5 py-3 text-[10px] font-semibold text-forest transition hover:border-emerald-300 hover:bg-emerald-50 hover:shadow-glow" href="#properties">
+          <a className="inline-flex w-fit items-center gap-3 rounded-full border border-emerald-900/15 px-5 py-3 text-[10px] font-semibold text-forest transition hover:border-emerald-300 hover:bg-emerald-50 hover:shadow-glow" href={purpose === "Rent" ? "/rent" : "/buy"}>
             See every property <ArrowRight size={16} />
           </a>
         </div>
@@ -515,7 +523,12 @@ export default function Home() {
               </button>
             ))}
           </div>
-          <p className="text-[10px] text-muted">{filtered.length} thoughtfully chosen places</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <input className="h-10 w-36 rounded-full border border-stone-200 bg-white px-4 text-[10px] outline-none focus:border-emerald-500" type="number" min="0" placeholder="Min. price â‚¹" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} aria-label="Minimum price" />
+            <input className="h-10 w-36 rounded-full border border-stone-200 bg-white px-4 text-[10px] outline-none focus:border-emerald-500" type="number" min="0" placeholder="Max. price â‚¹" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} aria-label="Maximum price" />
+            <label className="flex h-10 items-center gap-2 rounded-full border border-stone-200 bg-white px-4 text-[10px] text-muted">Sort<select className="bg-transparent font-semibold text-forest outline-none" value={sort} onChange={(event) => setSort(event.target.value)}><option value="newest">Newest</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></label>
+            <p className="w-full text-[10px] text-muted sm:w-auto">{filtered.length} thoughtfully chosen places</p>
+          </div>
         </div>
         {filtered.length ? (
           <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
@@ -526,8 +539,8 @@ export default function Home() {
         ) : (
           <div className="mt-5 flex flex-col items-center gap-3 rounded-3xl bg-emerald-50 px-5 py-12 text-center">
             <strong className="font-serif text-2xl text-forest">No places found just yet.</strong>
-            <span className="text-xs text-muted">Try another city or category and we’ll keep looking.</span>
-            <button className={greenButton} onClick={() => { setCity("All cities"); setCategory("All homes"); setQuery(""); setPurpose("Buy"); }}>Clear search</button>
+            <span className="text-xs text-muted">Try another city or category and weâ€™ll keep looking.</span>
+            <button className={greenButton} onClick={() => { setCity("All cities"); setCategory("All homes"); setQuery(""); setMinPrice(""); setMaxPrice(""); setSort("newest"); setPurpose("Buy"); }}>Clear search</button>
           </div>
         )}
         <a className="mx-auto mt-8 inline-flex items-center gap-2 rounded-full px-5 py-3 text-xs font-semibold text-forest transition hover:bg-emerald-50 hover:shadow-glow" href="#properties">
@@ -543,17 +556,17 @@ export default function Home() {
         <div className="flex flex-col justify-center px-[8%] py-14 md:px-[12%] md:py-20">
           <Eyebrow>A little about us</Eyebrow>
           <h2 className="mt-4 font-serif text-4xl font-medium leading-tight text-forest sm:text-5xl">We know a house<br />is never <em>just a house.</em></h2>
-          <p className="mt-5 max-w-md text-xs leading-6 text-muted">It’s Sunday mornings, a longer table, the first key of your own. We’re a local team that believes finding a place should feel as good as living in it.</p>
+          <p className="mt-5 max-w-md text-xs leading-6 text-muted">Itâ€™s Sunday mornings, a longer table, the first key of your own. Weâ€™re a local team that believes finding a place should feel as good as living in it.</p>
           <p className="mt-3 max-w-md text-xs leading-6 text-muted">So we listen first, share what we know, and stay close from the first conversation to the moment you walk in.</p>
           <a className="mt-6 inline-flex w-fit items-center gap-2 rounded-full border border-emerald-900/15 px-5 py-3 text-[10px] font-semibold text-forest transition hover:bg-white hover:shadow-glow" href="#contact">Get to know Reyalo <ArrowRight size={16} /></a>
-          <p className="mt-7 font-serif text-sm italic text-muted">Your neighbourhood property people <span className="ml-2 not-italic text-gold">✳</span></p>
+          <p className="mt-7 font-serif text-sm italic text-muted">Your neighbourhood property people <span className="ml-2 not-italic text-gold">âœ³</span></p>
         </div>
       </section>
 
       <section className="px-[5%] py-16 md:px-[7%] md:py-24">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div><Eyebrow>Places we call home</Eyebrow><h2 className="mt-4 font-serif text-4xl font-medium leading-tight text-forest sm:text-5xl">Local looks good<br /><em>on you.</em></h2></div>
-          <p className="max-w-xs text-xs leading-6 text-muted">From the old lanes of Varanasi to a quieter corner in Lucknow, we’ll help you find your kind of place.</p>
+          <p className="max-w-xs text-xs leading-6 text-muted">From the old lanes of Varanasi to a quieter corner in Lucknow, weâ€™ll help you find your kind of place.</p>
         </div>
         <div className="mt-7 grid gap-4 md:grid-cols-3">
           {[
@@ -581,11 +594,11 @@ export default function Home() {
         <div className="flex flex-col items-start justify-center px-[8%] py-14 md:px-[14%] md:py-16">
           <Eyebrow light>For owners, too</Eyebrow>
           <h2 className="mt-4 font-serif text-4xl font-medium leading-tight sm:text-5xl">Ready for your<br /><em className="text-gold-light">next chapter?</em></h2>
-          <p className="mt-4 max-w-sm text-xs leading-6 text-white/75">Tell us a little about your property. We’ll take it from there — no account, no long forms, no fuss.</p>
+          <p className="mt-4 max-w-sm text-xs leading-6 text-white/75">Tell us a little about your property. Weâ€™ll take it from there â€” no account, no long forms, no fuss.</p>
           <button className={`${pillButton} mt-6 bg-gradient-to-r from-gold-light to-[#c2a15d] px-5 py-3.5 text-xs font-bold text-deep shadow-glow hover:brightness-105`} onClick={() => { setFormOpen(true); setSubmitted(false); }}>
             Tell us about your property <ArrowRight size={16} />
           </button>
-          <small className="mt-3 text-[9px] text-white/65">Just 2–3 minutes · No registration needed</small>
+          <small className="mt-3 text-[9px] text-white/65">Just 2â€“3 minutes Â· No registration needed</small>
         </div>
         <div className="relative min-h-[280px] md:min-h-[420px]">
           <img className="absolute inset-0 h-full w-full object-cover" src="https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?auto=format&fit=crop&w=1200&q=85" alt="Beautiful modern home ready for its next owner" />
@@ -596,39 +609,52 @@ export default function Home() {
       </section>
 
       <section className="bg-emerald-50/70 px-5 py-14 text-center md:py-16">
-        <span className="font-serif text-6xl leading-none text-gold">“</span>
-        <blockquote className="mx-auto mt-1 max-w-2xl font-serif text-2xl leading-relaxed text-forest sm:text-3xl">The right place doesn’t just fit your life.<br className="hidden sm:block" /> It makes a little more room for it.</blockquote>
-        <p className="mt-5 text-[8px] font-semibold tracking-[.2em] text-muted">THE REYALO WAY · FIND. BUY. SELL. INVEST.</p>
+        <span className="font-serif text-6xl leading-none text-gold">â€œ</span>
+        <blockquote className="mx-auto mt-1 max-w-2xl font-serif text-2xl leading-relaxed text-forest sm:text-3xl">The right place doesnâ€™t just fit your life.<br className="hidden sm:block" /> It makes a little more room for it.</blockquote>
+        <p className="mt-5 text-[8px] font-semibold tracking-[.2em] text-muted">THE REYALO WAY Â· FIND. BUY. SELL. INVEST.</p>
       </section>
 
-      <footer className="bg-deep px-[5%] pt-12 text-white md:px-[7%]">
-        <div className="grid gap-9 pb-9 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.3fr]">
+      <footer className="relative isolate overflow-hidden bg-[linear-gradient(135deg,#0b1711_0%,#103d2a_58%,#0b1711_100%)] px-[5%] pt-12 text-white md:px-[7%]">
+        <div className="pointer-events-none absolute -right-24 -top-28 -z-10 h-80 w-80 rounded-full bg-emerald-400/10 blur-3xl" />
+        <div className="relative mx-auto grid max-w-7xl gap-10 pb-10 sm:grid-cols-2 lg:grid-cols-[1.25fr_.8fr_1.2fr_1.1fr]">
           <div>
             <Brand />
-            <p className="mt-5 font-serif text-sm italic leading-6 text-white/65">Find. Buy. Sell. Invest.<br />A little closer to home.</p>
+            <p className="mt-3 max-w-xs font-serif text-base italic leading-6 text-white/70">Find. Buy. Sell. Invest.<br />A little closer to home.</p>
+            <p className="mt-4 text-[9px] font-semibold uppercase tracking-[.16em] text-gold-light/80">Ghazipur | Varanasi | Lucknow</p>
           </div>
-          <div className="flex flex-col items-start gap-3 text-[10px] text-white/65">
-            <strong className="mb-1 text-gold-light">Find your place</strong>
-            <a className="hover:text-white" href="#properties">Buy a home</a>
-            <a className="hover:text-white" href="#properties" onClick={() => setPurpose("Rent")}>Find a rental</a>
-            <a className="hover:text-white" href="#sell" onClick={() => setFormOpen(true)}>List a property</a>
+          <div className="flex flex-col items-start gap-3 text-xs text-white/70">
+            <strong className="mb-1 text-[10px] font-bold uppercase tracking-[.18em] text-gold-light">Find your place</strong>
+            <a className="transition hover:translate-x-1 hover:text-white" href="/buy">Buy a home</a>
+            <a className="transition hover:translate-x-1 hover:text-white" href="/rent">Find a rental</a>
+            <button className="transition hover:translate-x-1 hover:text-white" onClick={() => setFormOpen(true)}>List a property</button>
           </div>
-          <div className="flex flex-col items-start gap-3 text-[10px] text-white/65">
-            <strong className="mb-1 text-gold-light">Get to know us</strong>
-            <a className="hover:text-white" href="#about">Our story</a>
-            <a className="hover:text-white" href="#properties">Our properties</a>
-            <a className="hover:text-white" href="#contact">Get in touch</a>
+          <div className="flex flex-col items-start gap-3 text-xs text-white/70">
+            <strong className="mb-1 text-[10px] font-bold uppercase tracking-[.18em] text-gold-light">Get to know us</strong>
+            <div className="grid w-full grid-cols-2 gap-x-4">
+              <div className="flex flex-col items-start gap-3">
+                <span className="text-[8px] font-bold uppercase tracking-[.14em] text-white/40">Company</span>
+                <a className="transition hover:translate-x-1 hover:text-white" href="/about-us">About Us</a>
+                <a className="transition hover:translate-x-1 hover:text-white" href="/services">Our Services</a>
+                <a className="transition hover:translate-x-1 hover:text-white" href="/contact">Contact Us</a>
+              </div>
+              <div className="flex flex-col items-start gap-3">
+                <span className="text-[8px] font-bold uppercase tracking-[.14em] text-white/40">Policies</span>
+                <a className="transition hover:translate-x-1 hover:text-white" href="/privacy-policy">Privacy Policy</a>
+                <a className="transition hover:translate-x-1 hover:text-white" href="/terms-and-conditions">Terms &amp; Conditions</a>
+                <a className="transition hover:translate-x-1 hover:text-white" href="/property-disclaimer">Property Disclaimer</a>
+              </div>
+            </div>
           </div>
-          <div className="flex flex-col items-start gap-3 text-[10px] text-white/65">
-            <strong className="mb-1 text-gold-light">Let’s talk about it.</strong>
+          <div className="flex flex-col items-start gap-3 text-xs text-white/70">
+            <strong className="mb-1 text-[10px] font-bold uppercase tracking-[.18em] text-gold-light">Contact our team</strong>
             <a className="inline-flex items-center gap-2 font-display text-base font-semibold text-white hover:text-gold-light" href="tel:+919876543210"><FaPhoneAlt className="text-gold-light" aria-hidden="true" />+91 98765 43210</a>
             <a className="inline-flex items-center gap-2 hover:text-white" href="mailto:hello@reyaloestate.com"><FaEnvelope className="text-gold-light" aria-hidden="true" />hello@reyaloestate.com</a>
-            <small className="mt-1">Ghazipur · Varanasi · Lucknow</small>
+            <a className="mt-2 rounded-full border border-gold-light/50 px-4 py-2.5 text-[10px] font-semibold text-gold-light transition hover:bg-gold-light hover:text-deep" href="/contact">Contact the Reyalo team</a>
           </div>
         </div>
-        <div className="flex flex-col justify-between gap-3 border-t border-white/10 py-4 text-[8px] text-white/45 sm:flex-row sm:items-center">
-          <span>© 2026 Reyalo Estate. Made with care, right here.</span>
-          <div className="flex gap-5"><a href="#contact">Privacy</a><a href="#contact">Terms</a><span>Uttar Pradesh, India</span></div>
+        <div className="relative mx-auto flex max-w-7xl flex-col justify-between gap-3 border-t border-white/10 py-5 text-[9px] text-white/50 sm:flex-row sm:items-center">
+          <span>(c) 2026 Reyalo Estate. Made with care, right here.</span>
+          <div className="flex gap-5"><a href="/privacy-policy">Privacy</a><a href="/terms-and-conditions">Terms</a><span>Uttar Pradesh, India</span></div>
         </div>
       </footer>
 
@@ -664,7 +690,7 @@ export default function Home() {
               <div className="py-5">
                 <span className="mb-6 grid h-12 w-12 place-items-center rounded-full bg-emerald-100 text-forest"><Check size={23} /></span>
                 <Eyebrow>Thank you</Eyebrow>
-                <h2 className="mt-4 font-serif text-4xl text-forest">We’ll take it<br /><em>from here.</em></h2>
+                <h2 className="mt-4 font-serif text-4xl text-forest">Weâ€™ll take it<br /><em>from here.</em></h2>
                 <p className="mt-4 text-xs leading-6 text-muted">Your property has been submitted for review. Our team will contact you after checking the details.</p>
                 {submissionReference && <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-xs font-semibold text-forest">Reference: {submissionReference}</p>}
                 <button className={`${greenButton} mt-6`} onClick={() => setFormOpen(false)}>Back to Reyalo <ArrowRight size={15} /></button>
@@ -682,14 +708,14 @@ export default function Home() {
                   </div>
                   <Field label="Area or locality"><input className={inputStyle} name="locality" required placeholder="e.g. Assi, Varanasi" /></Field>
                   <div className="grid grid-cols-2 gap-3">
-                    <Field label="Expected price (₹)"><input className={inputStyle} name="expectedPrice" required type="number" min="1" placeholder="e.g. 8500000" /></Field>
+                    <Field label="Expected price (â‚¹)"><input className={inputStyle} name="expectedPrice" required type="number" min="1" placeholder="e.g. 8500000" /></Field>
                     <Field label="Property size"><input className={inputStyle} name="size" required placeholder="e.g. 1,500 sq ft" /></Field>
                   </div>
                   <Field label="Photos (optional)"><input className={`${inputStyle} file:mr-2 file:rounded-full file:border-0 file:bg-emerald-50 file:px-3 file:py-1 file:text-[10px] file:font-semibold file:text-forest`} name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple /></Field>
                   <Field label="Your name"><input className={inputStyle} name="ownerName" required placeholder="Name" /></Field>
                   <Field label="Mobile number"><input className={inputStyle} name="ownerPhone" required type="tel" pattern="[0-9+() -]{10,}" placeholder="+91 98765 43210" /></Field>
                   {formError && <p className="rounded-xl bg-rose-50 p-3 text-xs text-rose-700">{formError}</p>}
-                  <button className={`${greenButton} w-full disabled:cursor-wait disabled:opacity-60`} disabled={formBusy} type="submit">{formBusy ? "Sending…" : "Continue"} <ArrowRight size={15} /></button>
+                  <button className={`${greenButton} w-full disabled:cursor-wait disabled:opacity-60`} disabled={formBusy} type="submit">{formBusy ? "Sendingâ€¦" : "Continue"} <ArrowRight size={15} /></button>
                   <small className="block text-center text-[8px] text-muted">By continuing, you agree to be contacted by our Reyalo team.</small>
                 </form>
               </>
@@ -705,7 +731,7 @@ export default function Home() {
               <div className="py-5">
                 <span className="mb-6 grid h-12 w-12 place-items-center rounded-full bg-emerald-100 text-forest"><Check size={23} /></span>
                 <Eyebrow>Request noted</Eyebrow>
-                <h2 className="mt-4 font-serif text-4xl leading-tight text-forest">Let’s find a<br /><em>time that works.</em></h2>
+                <h2 className="mt-4 font-serif text-4xl leading-tight text-forest">Letâ€™s find a<br /><em>time that works.</em></h2>
                 <p className="mt-4 text-xs leading-6 text-muted">Our local team will confirm the preferred time with you.</p>
                 {visitReference && <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-xs font-semibold text-forest">Request reference: {visitReference}</p>}
                 <button className={`${greenButton} mt-6`} onClick={() => setVisitListing(null)}>Done <ArrowRight size={15} /></button>
@@ -714,7 +740,7 @@ export default function Home() {
               <>
                 <Eyebrow>Come see it for yourself</Eyebrow>
                 <h2 className="mt-4 font-serif text-4xl text-forest">Plan a visit.</h2>
-                <p className="mb-5 mt-2 text-xs text-muted">{visitListing.title} · {visitListing.location}, {visitListing.city}</p>
+                <p className="mb-5 mt-2 text-xs text-muted">{visitListing.title} Â· {visitListing.location}, {visitListing.city}</p>
                 <form className="space-y-3" onSubmit={submitVisitRequest}>
                   <Field label="Your name"><input className={inputStyle} name="name" required placeholder="Name" /></Field>
                   <Field label="Mobile number"><input className={inputStyle} name="phone" required type="tel" pattern="[0-9+() -]{10,}" placeholder="+91 98765 43210" /></Field>
@@ -723,7 +749,7 @@ export default function Home() {
                     <Field label="Preferred time"><select className={inputStyle} name="preferredTime" required defaultValue=""><option value="" disabled>Choose time</option><option>Morning</option><option>Afternoon</option><option>Evening</option></select></Field>
                   </div>
                   {visitError && <p className="rounded-xl bg-rose-50 p-3 text-xs text-rose-700">{visitError}</p>}
-                  <button className={`${greenButton} w-full disabled:cursor-wait disabled:opacity-60`} disabled={visitBusy} type="submit">{visitBusy ? "Sending…" : "Request a visit"} <ArrowRight size={15} /></button>
+                  <button className={`${greenButton} w-full disabled:cursor-wait disabled:opacity-60`} disabled={visitBusy} type="submit">{visitBusy ? "Sendingâ€¦" : "Request a visit"} <ArrowRight size={15} /></button>
                   <small className="block text-center text-[8px] text-muted">Our local team will confirm availability with you.</small>
                 </form>
               </>
@@ -731,6 +757,7 @@ export default function Home() {
           </div>
         </ModalShell>
       )}
+      <FloatingContact />
     </main>
   );
 }

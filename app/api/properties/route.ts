@@ -1,4 +1,4 @@
-import { connectToDatabase } from "@/lib/db";
+﻿import { connectToDatabase } from "@/lib/db";
 import { uploadPropertyImages } from "@/lib/cloudinary";
 import { errorJson, handleApiError, json } from "@/lib/http";
 import { checkSameOrigin, rateLimit } from "@/lib/security";
@@ -18,6 +18,11 @@ export async function GET(request: Request) {
     if (["Ghazipur", "Varanasi", "Lucknow"].includes(params.get("city") || "")) filter.city = params.get("city");
     if (["sell", "rent"].includes(params.get("purpose") || "")) filter.listingType = params.get("purpose");
     if (params.get("type")) filter.propertyType = params.get("type");
+    const query = (params.get("q") || "").trim().slice(0, 80);
+    if (query) {
+      const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      filter.$or = ["title", "locality", "city", "propertyType"].map((field) => ({ [field]: { $regex: escaped, $options: "i" } }));
+    }
     const min = Number(params.get("minPrice"));
     const max = Number(params.get("maxPrice"));
     if (Number.isFinite(min) && min > 0 || Number.isFinite(max) && max > 0) {

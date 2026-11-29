@@ -1,5 +1,5 @@
 <div align="center" style="padding: 28px; background: #0b1711; color: #fff; border-radius: 18px;">
-  <img src="logo-icon.webp" alt="Reyalo Estate mark" width="64" />
+  <img src="logo.png" alt="Reyalo Estate mark" width="64" />
   <h1 style="margin: 12px 0 4px; color: #fff;">Reyalo Estate</h1>
   <p style="margin: 0; color: #e2ce9b;"><strong>Find. Buy. Sell. Invest.</strong></p>
   <p style="margin: 12px 0 0; color: #d5e0d8;">Property marketplace and operations workspace for Ghazipur, Varanasi and Lucknow.</p>
@@ -14,22 +14,32 @@
 
 ## Stack
 
-| Area | Technology |
-| --- | --- |
-| Web app and REST API | Next.js 15 App Router, React, TypeScript |
-| Styling and icons | Tailwind CSS, Lucide React, React Icons |
-| Data | MongoDB with Mongoose |
-| Property photos | Cloudinary signed server-side uploads |
-| Authentication | bcrypt password hashes, jose-signed JWT in an HTTP-only cookie |
-| Typography | Google Fonts: DM Sans, Manrope and Cormorant Garamond |
+| Area                 | Technology                                                     |
+| -------------------- | -------------------------------------------------------------- |
+| Web app and REST API | Next.js 15 App Router, React, TypeScript                       |
+| Styling and icons    | Tailwind CSS, Lucide React, React Icons                        |
+| Data                 | MongoDB with Mongoose                                          |
+| Property photos      | Cloudinary signed server-side uploads                          |
+| Authentication       | bcrypt password hashes, jose-signed JWT in an HTTP-only cookie |
+| Typography           | Google Fonts: DM Sans, Manrope and Cormorant Garamond          |
 
 ## Frontend views
 
-| Route | Purpose |
-| --- | --- |
-| `/` | Search approved homes, filter by city and category, view details, contact the team and request a visit |
-| `/admin` | Admin dashboard, listing approval, CRM assignment, site visits, employees, deals and homepage content |
-| `/employee` | Employee sign-in and assigned lead/site-visit workspace |
+| Route                   | Purpose                                                                                                                |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `/`                     | Discover homes, use quick search and city/type/budget/sort filters, view details, contact the team and request a visit |
+| `/buy`                  | Dedicated home, land and commercial search with city, type, text, price-range and sort filters                         |
+| `/rent`                 | Dedicated rental search with city, type, text, monthly budget and sort filters                                         |
+| `/about-us`             | About Reyalo Estate and its local approach                                                                             |
+| `/services`             | Buyer, renter, owner-listing and visit services                                                                        |
+| `/contact`              | Contact options and service locations                                                                                  |
+| `/privacy-policy`       | Information submitted through the website and how it is handled                                                        |
+| `/terms-and-conditions` | Website use, listing enquiries and visit request terms                                                                 |
+| `/property-disclaimer`  | Listing accuracy, availability and buyer verification notice                                                           |
+| `/admin`                | Admin dashboard, listing approval, CRM assignment, site visits, employees, deals and homepage content                  |
+| `/employee`             | Employee sign-in and assigned lead/site-visit workspace                                                                |
+
+The floating call/WhatsApp button is available across pages. Listing and content areas show loading placeholders while data loads; property cards and page sections use reduced-motion-aware transitions and entrance effects.
 
 Owner submissions do not require a customer account. They enter the database with `pending` status. Only approved records are returned from public property endpoints.
 
@@ -54,18 +64,18 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 
 Paste the result into `AUTH_SECRET`. Set `ADMIN_SEED_EMAIL` and a unique `ADMIN_SEED_PASSWORD` with at least 12 characters. Cloudinary keys are needed when uploading listing photos; MongoDB and `AUTH_SECRET` are needed for data and login features.
 
-| Variable | Required for | Where to get it |
-| --- | --- | --- |
-| `MONGODB_URI` | Database and REST data routes | MongoDB connection settings |
-| `MONGODB_DB` | Database name | Choose a project database name |
-| `CLOUDINARY_CLOUD_NAME` | Listing photo uploads | Cloudinary Console |
-| `CLOUDINARY_API_KEY` | Listing photo uploads | Cloudinary Console → API Keys |
-| `CLOUDINARY_API_SECRET` | Signed uploads | Cloudinary Console → API Keys; server only |
-| `AUTH_SECRET` | Admin and employee sessions | Generate a random 48-byte secret |
-| `ADMIN_SEED_EMAIL` | First admin account | Choose an admin email |
-| `ADMIN_SEED_PASSWORD` | First admin account | Set a unique password (12+ chars) |
-| `CONTACT_PHONE`, `WHATSAPP_PHONE`, `CONTACT_EMAIL` | Public contact and initial site content | Reyalo Estate contact details |
-| `NEXT_PUBLIC_SITE_URL` | Canonical app URL | Local URL or deployed domain |
+| Variable                                           | Required for                            | Where to get it                            |
+| -------------------------------------------------- | --------------------------------------- | ------------------------------------------ |
+| `MONGODB_URI`                                      | Database and REST data routes           | MongoDB connection settings                |
+| `MONGODB_DB`                                       | Database name                           | Choose a project database name             |
+| `CLOUDINARY_CLOUD_NAME`                            | Listing photo uploads                   | Cloudinary Console                         |
+| `CLOUDINARY_API_KEY`                               | Listing photo uploads                   | Cloudinary Console → API Keys              |
+| `CLOUDINARY_API_SECRET`                            | Signed uploads                          | Cloudinary Console → API Keys; server only |
+| `AUTH_SECRET`                                      | Admin and employee sessions             | Generate a random 48-byte secret           |
+| `ADMIN_SEED_EMAIL`                                 | First admin account                     | Choose an admin email                      |
+| `ADMIN_SEED_PASSWORD`                              | First admin account                     | Set a unique password (12+ chars)          |
+| `CONTACT_PHONE`, `WHATSAPP_PHONE`, `CONTACT_EMAIL` | Public contact and initial site content | Reyalo Estate contact details              |
+| `NEXT_PUBLIC_SITE_URL`                             | Canonical app URL                       | Local URL or deployed domain               |
 
 No real API keys are included in this repository. `.env.local` is a private blank starter; `.env.example` is the shareable template.
 
@@ -101,31 +111,31 @@ Set environment values in the hosting provider’s secret manager. Do not expose
 
 All responses use `{ "success": true, "data": ... }` or `{ "success": false, "error": ... }`.
 
-| Method | Endpoint | Access | Purpose |
-| --- | --- | --- | --- |
-| `GET` | `/api/health` | Public | MongoDB connection status |
-| `GET` | `/api/content` | Public | Homepage copy and contact information |
-| `GET` | `/api/properties` | Public | Approved property search, filters, sorting and pagination |
-| `POST` | `/api/properties` | Public, rate limited | Create pending owner submission; accepts multipart fields and up to five photos |
-| `GET` | `/api/properties/:id` | Public for approved listings; admin for all | Property detail |
-| `PATCH` | `/api/properties/:id` | Admin | Approve/reject/archive, feature or edit price/description |
-| `DELETE` | `/api/properties/:id` | Admin | Archive listing and remove its Cloudinary images |
-| `POST` | `/api/leads` | Public, rate limited | Create a CRM enquiry |
-| `GET` | `/api/leads` | Admin or assigned employee | View CRM records |
-| `PATCH` | `/api/leads/:id` | Admin or assigned employee | Update status, notes or admin assignment |
-| `POST` | `/api/visits` | Public, rate limited | Request a visit; also creates a related CRM lead |
-| `GET` | `/api/visits` | Admin or assigned employee | View site visits |
-| `PATCH` | `/api/visits/:id` | Admin or assigned employee | Update visit status, notes or admin assignment |
-| `POST` | `/api/auth/login` | Public, rate limited | Start an admin/employee session |
-| `POST` | `/api/auth/logout` | Signed-in browser | Clear the session cookie |
-| `GET` | `/api/auth/me` | Signed-in user | Current account and role |
-| `GET` | `/api/admin/dashboard` | Admin | Operational summary and recent activity |
-| `GET`, `POST` | `/api/admin/properties` | Admin | Review queue and admin-created listings |
-| `GET`, `POST` | `/api/admin/users` | Admin | List employees and create employee accounts |
-| `PATCH` | `/api/admin/users/:id` | Admin | Update employee name or access |
-| `GET`, `POST` | `/api/admin/deals` | Admin | Report deals and commission values |
-| `PATCH` | `/api/admin/deals/:id` | Admin | Update deal outcome and notes |
-| `GET`, `PUT` | `/api/admin/content` | Admin | Read and publish homepage content |
+| Method        | Endpoint                | Access                                      | Purpose                                                                         |
+| ------------- | ----------------------- | ------------------------------------------- | ------------------------------------------------------------------------------- |
+| `GET`         | `/api/health`           | Public                                      | MongoDB connection status                                                       |
+| `GET`         | `/api/content`          | Public                                      | Homepage copy and contact information                                           |
+| `GET`         | `/api/properties`       | Public                                      | Approved property search, filters, sorting and pagination                       |
+| `POST`        | `/api/properties`       | Public, rate limited                        | Create pending owner submission; accepts multipart fields and up to five photos |
+| `GET`         | `/api/properties/:id`   | Public for approved listings; admin for all | Property detail                                                                 |
+| `PATCH`       | `/api/properties/:id`   | Admin                                       | Approve/reject/archive, feature or edit price/description                       |
+| `DELETE`      | `/api/properties/:id`   | Admin                                       | Archive listing and remove its Cloudinary images                                |
+| `POST`        | `/api/leads`            | Public, rate limited                        | Create a CRM enquiry                                                            |
+| `GET`         | `/api/leads`            | Admin or assigned employee                  | View CRM records                                                                |
+| `PATCH`       | `/api/leads/:id`        | Admin or assigned employee                  | Update status, notes or admin assignment                                        |
+| `POST`        | `/api/visits`           | Public, rate limited                        | Request a visit; also creates a related CRM lead                                |
+| `GET`         | `/api/visits`           | Admin or assigned employee                  | View site visits                                                                |
+| `PATCH`       | `/api/visits/:id`       | Admin or assigned employee                  | Update visit status, notes or admin assignment                                  |
+| `POST`        | `/api/auth/login`       | Public, rate limited                        | Start an admin/employee session                                                 |
+| `POST`        | `/api/auth/logout`      | Signed-in browser                           | Clear the session cookie                                                        |
+| `GET`         | `/api/auth/me`          | Signed-in user                              | Current account and role                                                        |
+| `GET`         | `/api/admin/dashboard`  | Admin                                       | Operational summary and recent activity                                         |
+| `GET`, `POST` | `/api/admin/properties` | Admin                                       | Review queue and admin-created listings                                         |
+| `GET`, `POST` | `/api/admin/users`      | Admin                                       | List employees and create employee accounts                                     |
+| `PATCH`       | `/api/admin/users/:id`  | Admin                                       | Update employee name or access                                                  |
+| `GET`, `POST` | `/api/admin/deals`      | Admin                                       | Report deals and commission values                                              |
+| `PATCH`       | `/api/admin/deals/:id`  | Admin                                       | Update deal outcome and notes                                                   |
+| `GET`, `PUT`  | `/api/admin/content`    | Admin                                       | Read and publish homepage content                                               |
 
 ## Admin workflow
 
