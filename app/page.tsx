@@ -1,0 +1,748 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import {
+  ArrowRight,
+  Bath,
+  BedDouble,
+  Check,
+  Heart,
+  MapPin,
+  Menu,
+  Ruler,
+  Search,
+  X,
+} from "lucide-react";
+import { FaEnvelope, FaPhoneAlt } from "react-icons/fa";
+
+type Listing = {
+  id: string;
+  title: string;
+  location: string;
+  city: string;
+  priceLabel: string;
+  beds?: number;
+  baths?: number;
+  area: string;
+  type: string;
+  listingType?: "sell" | "rent";
+  tag: string;
+  image: string;
+};
+
+const sampleListings: Listing[] = [
+  {
+    id: "RE-1048",
+    title: "The quiet corner house",
+    location: "Sushant Golf City",
+    city: "Lucknow",
+    priceLabel: "₹1.25 Cr",
+    beds: 4,
+    baths: 4,
+    area: "2,450 sq ft",
+    type: "House",
+    tag: "Ready to move",
+    image:
+      "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1000&q=85",
+  },
+  {
+    id: "RE-1036",
+    title: "A little closer to the Ganga",
+    location: "Assi, Varanasi",
+    city: "Varanasi",
+    priceLabel: "₹82 Lakh",
+    beds: 3,
+    baths: 3,
+    area: "1,680 sq ft",
+    type: "Apartment",
+    tag: "Owner listed",
+    image:
+      "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1000&q=85",
+  },
+  {
+    id: "RE-1021",
+    title: "A plot with room to grow",
+    location: "Mahubia Bagh",
+    city: "Ghazipur",
+    priceLabel: "₹24.5 Lakh",
+    area: "1,800 sq ft",
+    type: "Plot",
+    tag: "Verified location",
+    image:
+      "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1000&q=85",
+  },
+  {
+    id: "RE-1009",
+    title: "Light-filled family home",
+    location: "Rohania, Varanasi",
+    city: "Varanasi",
+    priceLabel: "₹68 Lakh",
+    beds: 3,
+    baths: 2,
+    area: "1,420 sq ft",
+    type: "House",
+    tag: "New listing",
+    image:
+      "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1000&q=85",
+  },
+  {
+    id: "RE-0984",
+    title: "Room for your next chapter",
+    location: "Indira Nagar",
+    city: "Lucknow",
+    priceLabel: "₹28,500 / mo",
+    beds: 2,
+    baths: 2,
+    area: "1,050 sq ft",
+    type: "Apartment",
+    tag: "For rent",
+    image:
+      "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1000&q=85",
+  },
+  {
+    id: "RE-0962",
+    title: "A storefront on the move",
+    location: "Ghazipur City",
+    city: "Ghazipur",
+    priceLabel: "₹45,000 / mo",
+    area: "920 sq ft",
+    type: "Commercial",
+    tag: "High visibility",
+    image:
+      "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1000&q=85",
+  },
+];
+
+const cities = ["All cities", "Ghazipur", "Varanasi", "Lucknow"];
+const categories = ["All homes", "House", "Apartment", "Plot", "Commercial"];
+
+function formatPrice(price: number, listingType: "sell" | "rent") {
+  if (listingType === "rent") {
+    return `${new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(price)} / mo`;
+  }
+  if (price >= 10_000_000) return `₹${(price / 10_000_000).toFixed(2).replace(/\.00$/, "")} Cr`;
+  if (price >= 100_000) return `₹${(price / 100_000).toFixed(1).replace(/\.0$/, "")} Lakh`;
+  return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(price);
+}
+
+function normalizeProperty(property: Record<string, any>): Listing {
+  const type = property.propertyType as string;
+  return {
+    id: String(property._id),
+    title: property.title,
+    location: property.locality,
+    city: property.city,
+    priceLabel: formatPrice(property.expectedPrice, property.listingType),
+    beds: property.bedrooms,
+    baths: property.bathrooms,
+    area: property.size,
+    type: type.includes("House") ? "House" : type.includes("Flat") || type.includes("Apartment") ? "Apartment" : type.includes("Plot") || type.includes("Land") ? "Plot" : type.includes("Commercial") || type.includes("Shop") || type.includes("Office") ? "Commercial" : type,
+    listingType: property.listingType,
+    tag: property.featured ? "Featured" : property.listingType === "rent" ? "For rent" : "Verified listing",
+    image: property.images?.[0]?.url || sampleListings[0].image,
+  };
+}
+
+const pillButton =
+  "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2";
+const greenButton = `${pillButton} bg-forest px-5 py-3 text-xs text-white shadow-glow hover:bg-emerald-800 hover:shadow-card`;
+
+function Brand() {
+  return (
+    <a className="flex items-center gap-2.5 text-white" href="#home" aria-label="Reyalo Estate home">
+      <img className="h-10 w-10 object-contain" src="/logo-icon.webp" alt="" />
+      <span className="font-display text-[22px] font-extrabold tracking-[-1.4px] leading-none">
+        reyalo<span className="text-gold-light">.</span>
+        <small className="mt-1.5 block font-body text-[7px] font-semibold tracking-[.34em]">
+          ESTATE
+        </small>
+      </span>
+    </a>
+  );
+}
+
+function Eyebrow({ children, light = false }: { children: React.ReactNode; light?: boolean }) {
+  return (
+    <div
+      className={`flex items-center gap-2.5 text-[9px] font-bold uppercase tracking-[.18em] ${
+        light ? "text-gold-light" : "text-forest"
+      }`}
+    >
+      <span className={`h-px w-5 ${light ? "bg-gold-light" : "bg-forest"}`} />
+      {children}
+    </div>
+  );
+}
+
+function PropertyCard({
+  item,
+  onSelect,
+  saved,
+  onSave,
+}: {
+  item: Listing;
+  onSelect: (item: Listing) => void;
+  saved: boolean;
+  onSave: () => void;
+}) {
+  return (
+    <article className="group relative overflow-hidden rounded-2xl border border-stone-200/80 bg-white transition duration-300 hover:-translate-y-1 hover:shadow-card">
+      <button
+        className="relative block h-56 w-full bg-cover bg-center text-left"
+        onClick={() => onSelect(item)}
+        aria-label={`View ${item.title}`}
+        style={{ backgroundImage: `url(${item.image})` }}
+      >
+        <span className="absolute left-4 top-4 rounded-full bg-white/95 px-3 py-1.5 text-[8px] font-bold uppercase tracking-[.1em] text-forest shadow-sm">
+          {item.tag}
+        </span>
+      </button>
+      <button
+        className={`absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white/95 shadow-sm transition hover:scale-105 hover:shadow-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
+          saved ? "text-rose-600" : "text-slate-600"
+        }`}
+        onClick={onSave}
+        aria-label={saved ? "Remove from saved" : "Save property"}
+      >
+        <Heart className={saved ? "fill-current" : ""} size={17} />
+      </button>
+      <div className="p-5">
+        <p className="font-display text-lg font-bold tracking-tight text-forest">{item.priceLabel}</p>
+        <button
+          className="mt-1.5 text-left font-serif text-xl font-semibold leading-tight text-ink transition hover:text-forest"
+          onClick={() => onSelect(item)}
+        >
+          {item.title}
+        </button>
+        <p className="mt-2 flex items-center gap-1.5 text-[10px] text-muted">
+          <MapPin className="text-gold" size={14} />
+          {item.location}, {item.city}
+        </p>
+        <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-stone-100 pt-3 text-[9px] text-slate-600">
+          {item.beds && <span className="flex items-center gap-1.5"><BedDouble size={14} />{item.beds} beds</span>}
+          {item.baths && <span className="flex items-center gap-1.5"><Bath size={14} />{item.baths} baths</span>}
+          <span className="flex items-center gap-1.5"><Ruler size={14} />{item.area}</span>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function ModalShell({
+  children,
+  onClose,
+  wide = false,
+}: {
+  children: React.ReactNode;
+  onClose: () => void;
+  wide?: boolean;
+}) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-deep/75 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <section
+        className={`relative max-h-[92vh] w-full overflow-auto rounded-3xl bg-paper shadow-card ${
+          wide ? "max-w-3xl" : "max-w-lg"
+        }`}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <button
+          className="absolute right-4 top-4 z-10 grid h-10 w-10 place-items-center rounded-full bg-white text-ink shadow-md transition hover:rotate-90 hover:shadow-glow"
+          onClick={onClose}
+          aria-label="Close dialog"
+        >
+          <X size={18} />
+        </button>
+        {children}
+      </section>
+    </div>
+  );
+}
+
+export default function Home() {
+  const [propertyListings, setPropertyListings] = useState(sampleListings);
+  const [purpose, setPurpose] = useState("Buy");
+  const [city, setCity] = useState("All cities");
+  const [category, setCategory] = useState("All homes");
+  const [query, setQuery] = useState("");
+  const [saved, setSaved] = useState<string[]>([]);
+  const [selected, setSelected] = useState<Listing | null>(null);
+  const [visitListing, setVisitListing] = useState<Listing | null>(null);
+  const [visitSubmitted, setVisitSubmitted] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [formBusy, setFormBusy] = useState(false);
+  const [submissionReference, setSubmissionReference] = useState("");
+  const [visitError, setVisitError] = useState("");
+  const [visitBusy, setVisitBusy] = useState(false);
+  const [visitReference, setVisitReference] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/properties?limit=30")
+      .then(async (response) => {
+        if (!response.ok) return null;
+        return response.json();
+      })
+      .then((result) => {
+        if (active && result?.success && Array.isArray(result.data?.items)) {
+          setPropertyListings(result.data.items.map(normalizeProperty));
+        }
+      })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, []);
+
+  const filtered = useMemo(
+    () =>
+      propertyListings.filter(
+        (item) =>
+          (city === "All cities" || item.city === city) &&
+          (category === "All homes" || item.type === category) &&
+          (!query ||
+            `${item.title} ${item.city} ${item.location} ${item.type}`
+              .toLowerCase()
+              .includes(query.toLowerCase())) &&
+          (purpose === "Commercial"
+            ? item.type === "Commercial"
+            : purpose === "Rent"
+              ? (item.listingType ? item.listingType === "rent" : item.priceLabel.includes("/ mo"))
+              : (item.listingType ? item.listingType === "sell" : !item.priceLabel.includes("/ mo"))),
+     ),
+    [propertyListings, city, category, query, purpose],
+  );
+
+  async function submitOwnerListing(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFormError("");
+    setFormBusy(true);
+    try {
+      const response = await fetch("/api/properties", { method: "POST", body: new FormData(event.currentTarget) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error?.message || "Could not send the property details.");
+      setSubmissionReference(result.data.referenceCode);
+      setSubmitted(true);
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "Could not send the property details.");
+    } finally {
+      setFormBusy(false);
+    }
+  }
+
+  async function submitVisitRequest(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!visitListing) return;
+    setVisitError("");
+    setVisitBusy(true);
+    const form = new FormData(event.currentTarget);
+    try {
+      const response = await fetch("/api/visits", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          propertyId: visitListing.id,
+          name: form.get("name"),
+          phone: form.get("phone"),
+          preferredDate: form.get("preferredDate"),
+          preferredTime: form.get("preferredTime"),
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error?.message || "Could not request this visit.");
+      setVisitReference(result.data.referenceCode);
+      setVisitSubmitted(true);
+    } catch (error) {
+      setVisitError(error instanceof Error ? error.message : "Could not request this visit.");
+    } finally {
+      setVisitBusy(false);
+    }
+  }
+
+  const toggleSave = (id: string) => {
+    setSaved((current) =>
+      current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id],
+    );
+  };
+
+  return (
+    <main className="overflow-hidden bg-paper font-body text-ink">
+      <div className="flex min-h-9 items-center justify-between gap-4 bg-deep px-[5%] text-[10px] tracking-wide text-white/80 md:px-[7%]">
+        <span>Thoughtful property advice, right here in Uttar Pradesh</span>
+        <span className="hidden items-center gap-2 sm:flex">
+          Have a question?
+          <a className="inline-flex items-center gap-1.5 text-gold-light" href="tel:+919876543210">
+            <FaPhoneAlt aria-hidden="true" /> +91 98765 43210
+          </a>
+        </span>
+      </div>
+
+      <header className="relative z-30 flex h-[72px] items-center justify-between bg-forest px-[5%] text-white shadow-[0_12px_32px_-22px_rgba(0,0,0,.8)] md:h-[82px] md:px-[7%]">
+        <Brand />
+        <nav
+          className={`absolute left-0 right-0 top-full flex-col gap-5 border-t border-white/10 bg-forest px-[5%] py-5 shadow-card md:static md:flex md:flex-row md:items-center md:gap-9 md:border-0 md:bg-transparent md:p-0 md:shadow-none ${
+            mobileMenuOpen ? "flex" : "hidden"
+          }`}
+        >
+          <a className="text-sm text-white/90 transition hover:text-gold-light" href="#properties" onClick={() => setMobileMenuOpen(false)}>Buy</a>
+          <a className="text-sm text-white/90 transition hover:text-gold-light" href="#properties" onClick={() => { setPurpose("Rent"); setMobileMenuOpen(false); }}>Rent</a>
+          <a className="text-sm text-white/90 transition hover:text-gold-light" href="#sell" onClick={() => { setFormOpen(true); setMobileMenuOpen(false); }}>Sell</a>
+          <a className="text-sm text-white/90 transition hover:text-gold-light" href="#about" onClick={() => setMobileMenuOpen(false)}>Our story</a>
+        </nav>
+        <div className="flex items-center gap-5">
+          <a className="hidden items-center gap-2 text-xs font-semibold text-white lg:inline-flex" href="tel:+919876543210">
+            <FaPhoneAlt className="text-gold-light" aria-hidden="true" /> +91 98765 43210
+          </a>
+          <button className={`${pillButton} hidden border border-white/50 px-4 py-2.5 text-xs text-white hover:border-gold-light hover:bg-white/10 sm:inline-flex`} onClick={() => setFormOpen(true)}>
+            List your property <ArrowRight size={15} />
+          </button>
+          <button
+            className="grid h-10 w-10 place-items-center rounded-full text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-light md:hidden"
+            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={mobileMenuOpen}
+            onClick={() => setMobileMenuOpen((open) => !open)}
+          >
+            <Menu size={21} />
+          </button>
+        </div>
+      </header>
+
+      <section className="relative isolate min-h-[610px] overflow-hidden bg-deep text-white" id="home">
+        <div
+          className="absolute inset-0 -z-20 scale-[1.02] bg-cover bg-center"
+          style={{ backgroundImage: "url(https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2200&q=90)" }}
+        />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-deep/95 via-deep/70 to-deep/15" />
+        <div className="mx-auto w-[90%] max-w-6xl pb-28 pt-20 md:pb-24 md:pt-24">
+          <div className="animate-fade-up max-w-3xl">
+            <Eyebrow light>A more personal way to find home</Eyebrow>
+            <h1 className="mt-6 font-serif text-5xl font-medium leading-[1.08] tracking-tight sm:text-6xl lg:text-7xl">
+              Find a place<br />that feels like <em className="text-gold-light">yours.</em>
+            </h1>
+            <p className="mt-5 max-w-xl text-sm leading-7 text-white/80">
+              Good homes. Good people. A little more local knowledge.
+              <br className="hidden sm:block" /> Let’s find the right place to begin.
+            </p>
+
+            <div className="mt-8 max-w-3xl rounded-3xl border border-white/50 bg-white p-3 text-ink shadow-[0_24px_75px_-28px_rgba(16,185,129,.55),0_30px_70px_-35px_rgba(218,190,111,.65)] sm:p-5">
+              <div className="flex gap-2 border-b border-stone-100 px-1 pb-3">
+                {["Buy", "Rent", "Commercial"].map((tab) => (
+                  <button
+                    key={tab}
+                    className={`${pillButton} px-4 py-2 text-[11px] ${purpose === tab ? "bg-forest text-white shadow-glow" : "text-slate-500 hover:bg-emerald-50 hover:text-forest"}`}
+                    onClick={() => setPurpose(tab)}
+                  >
+                    {tab}
+                  </button>
+                ))}
+              </div>
+              <div className="grid gap-2 pt-3 sm:grid-cols-[minmax(0,1fr)_170px_auto]">
+                <label className="flex min-h-12 items-center gap-2.5 rounded-full border border-stone-200 px-4 text-forest focus-within:border-emerald-500 focus-within:shadow-glow">
+                  <Search size={18} />
+                  <input
+                    className="min-w-0 flex-1 bg-transparent text-xs text-ink outline-none placeholder:text-slate-400"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Try ‘a sunny 3 bed in Varanasi’"
+                    aria-label="Search properties"
+                  />
+                </label>
+                <label className="flex min-h-12 items-center gap-2 rounded-full border border-stone-200 px-4 text-gold focus-within:border-emerald-500">
+                  <MapPin size={17} />
+                  <select className="min-w-0 flex-1 bg-transparent text-xs text-ink outline-none" value={city} onChange={(event) => setCity(event.target.value)} aria-label="Choose a city">
+                    {cities.map((name) => <option key={name}>{name}</option>)}
+                  </select>
+                </label>
+                <a className={`${greenButton} min-h-12 px-5`} href="#properties">
+                  <Search size={17} /> <span>Find a home</span>
+                </a>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-2 pt-3 text-[9px] text-slate-400">
+                <span>Popular:</span>
+                {["Varanasi", "Lucknow", "Ghazipur"].map((name) => (
+                  <button className="rounded-full px-2 py-1 text-slate-600 transition hover:bg-emerald-50 hover:text-forest" key={name} onClick={() => setCity(name)}>{name}</button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="absolute bottom-9 right-[7%] hidden items-center gap-3 text-[8px] uppercase tracking-[.14em] text-white sm:flex">
+          <span className="font-serif text-2xl italic text-gold-light">01</span>
+          <span>Homes selected<br />with care</span>
+          <span className="h-px w-12 bg-gold-light" />
+        </div>
+        <div className="absolute bottom-5 right-[7%] hidden items-center gap-1.5 text-[9px] text-white/75 sm:flex">
+          <MapPin size={13} /> Varanasi, Uttar Pradesh
+        </div>
+      </section>
+
+      <section className="grid gap-5 border-b border-emerald-950/5 bg-emerald-50/70 px-[5%] py-7 sm:grid-cols-2 lg:grid-cols-4 lg:px-[7%]">
+        <p className="font-serif text-lg leading-tight text-forest">Rooted here.<br /><strong>Ready to help.</strong></p>
+        {[
+          ["✳", "Local, by nature", "We know these neighbourhoods"],
+          ["⌂", "People over paperwork", "A simpler way to find your place"],
+          ["↗", "Here for the whole move", "From first look to key handover"],
+        ].map(([icon, title, caption]) => (
+          <div className="flex items-center gap-3 border-emerald-900/10 sm:border-l sm:pl-5" key={title}>
+            <span className="font-serif text-2xl text-gold">{icon}</span>
+            <span><strong className="block text-[10px] font-semibold text-forest">{title}</strong><small className="mt-1 block text-[9px] text-muted">{caption}</small></span>
+          </div>
+        ))}
+      </section>
+
+      <section className="px-[5%] py-16 md:px-[7%] md:py-24" id="properties">
+        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <div>
+            <Eyebrow>A few places to start</Eyebrow>
+            <h2 className="mt-4 font-serif text-4xl font-medium leading-tight text-forest sm:text-5xl">Homes with a little<br /><em>something about them.</em></h2>
+          </div>
+          <a className="inline-flex w-fit items-center gap-3 rounded-full border border-emerald-900/15 px-5 py-3 text-[10px] font-semibold text-forest transition hover:border-emerald-300 hover:bg-emerald-50 hover:shadow-glow" href="#properties">
+            See every property <ArrowRight size={16} />
+          </a>
+        </div>
+        <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap gap-2">
+            {categories.map((item) => (
+              <button
+                key={item}
+                className={`${pillButton} border px-4 py-2.5 text-[10px] ${category === item ? "border-forest bg-forest text-white shadow-glow" : "border-stone-200 bg-white text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:shadow-glow"}`}
+                onClick={() => setCategory(item)}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+          <p className="text-[10px] text-muted">{filtered.length} thoughtfully chosen places</p>
+        </div>
+        {filtered.length ? (
+          <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {filtered.map((item) => (
+              <PropertyCard key={item.id} item={item} onSelect={setSelected} saved={saved.includes(item.id)} onSave={() => toggleSave(item.id)} />
+            ))}
+          </div>
+        ) : (
+          <div className="mt-5 flex flex-col items-center gap-3 rounded-3xl bg-emerald-50 px-5 py-12 text-center">
+            <strong className="font-serif text-2xl text-forest">No places found just yet.</strong>
+            <span className="text-xs text-muted">Try another city or category and we’ll keep looking.</span>
+            <button className={greenButton} onClick={() => { setCity("All cities"); setCategory("All homes"); setQuery(""); setPurpose("Buy"); }}>Clear search</button>
+          </div>
+        )}
+        <a className="mx-auto mt-8 inline-flex items-center gap-2 rounded-full px-5 py-3 text-xs font-semibold text-forest transition hover:bg-emerald-50 hover:shadow-glow" href="#properties">
+          Explore all {purpose.toLowerCase()} properties <ArrowRight size={16} />
+        </a>
+      </section>
+
+      <section className="grid bg-emerald-50/60 md:grid-cols-2" id="about">
+        <div className="relative min-h-[320px] md:min-h-[500px]">
+          <img className="absolute inset-0 h-full w-full object-cover" src="https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1200&q=85" alt="Sunlit home with a welcoming courtyard" />
+          <span className="absolute bottom-6 left-[7%] rounded-full bg-deep/70 px-4 py-2 font-serif text-sm italic text-white backdrop-blur">A home is more than an address.</span>
+        </div>
+        <div className="flex flex-col justify-center px-[8%] py-14 md:px-[12%] md:py-20">
+          <Eyebrow>A little about us</Eyebrow>
+          <h2 className="mt-4 font-serif text-4xl font-medium leading-tight text-forest sm:text-5xl">We know a house<br />is never <em>just a house.</em></h2>
+          <p className="mt-5 max-w-md text-xs leading-6 text-muted">It’s Sunday mornings, a longer table, the first key of your own. We’re a local team that believes finding a place should feel as good as living in it.</p>
+          <p className="mt-3 max-w-md text-xs leading-6 text-muted">So we listen first, share what we know, and stay close from the first conversation to the moment you walk in.</p>
+          <a className="mt-6 inline-flex w-fit items-center gap-2 rounded-full border border-emerald-900/15 px-5 py-3 text-[10px] font-semibold text-forest transition hover:bg-white hover:shadow-glow" href="#contact">Get to know Reyalo <ArrowRight size={16} /></a>
+          <p className="mt-7 font-serif text-sm italic text-muted">Your neighbourhood property people <span className="ml-2 not-italic text-gold">✳</span></p>
+        </div>
+      </section>
+
+      <section className="px-[5%] py-16 md:px-[7%] md:py-24">
+        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+          <div><Eyebrow>Places we call home</Eyebrow><h2 className="mt-4 font-serif text-4xl font-medium leading-tight text-forest sm:text-5xl">Local looks good<br /><em>on you.</em></h2></div>
+          <p className="max-w-xs text-xs leading-6 text-muted">From the old lanes of Varanasi to a quieter corner in Lucknow, we’ll help you find your kind of place.</p>
+        </div>
+        <div className="mt-7 grid gap-4 md:grid-cols-3">
+          {[
+            { name: "Varanasi", count: "18 places to explore", image: "https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=900&q=85" },
+            { name: "Lucknow", count: "12 places to explore", image: "https://images.unsplash.com/photo-1599661046827-dacff0c0f09a?auto=format&fit=crop&w=900&q=85" },
+            { name: "Ghazipur", count: "9 places to explore", image: "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=900&q=85" },
+          ].map((item, index) => (
+            <button
+              className="group relative flex h-56 flex-col justify-between overflow-hidden rounded-3xl bg-cover bg-center p-5 text-left text-white shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-glow sm:h-64"
+              key={item.name}
+              onClick={() => { setCity(item.name); document.getElementById("properties")?.scrollIntoView({ behavior: "smooth" }); }}
+              style={{ backgroundImage: `linear-gradient(0deg,rgba(11,23,17,.78),rgba(11,23,17,.05)),url(${item.image})` }}
+            >
+              <span className="text-[8px] tracking-[.16em] text-white/80">0{index + 1} / UTTAR PRADESH</span>
+              <span className="flex items-end justify-between">
+                <span><strong className="block font-serif text-3xl font-medium">{item.name}</strong><small className="mt-1 block text-[9px] text-white/75">{item.count}</small></span>
+                <span className="grid h-10 w-10 place-items-center rounded-full border border-white/70 transition group-hover:border-transparent group-hover:bg-gold group-hover:text-deep"><ArrowRight size={17} /></span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="grid overflow-hidden bg-forest text-white md:grid-cols-2" id="sell">
+        <div className="flex flex-col items-start justify-center px-[8%] py-14 md:px-[14%] md:py-16">
+          <Eyebrow light>For owners, too</Eyebrow>
+          <h2 className="mt-4 font-serif text-4xl font-medium leading-tight sm:text-5xl">Ready for your<br /><em className="text-gold-light">next chapter?</em></h2>
+          <p className="mt-4 max-w-sm text-xs leading-6 text-white/75">Tell us a little about your property. We’ll take it from there — no account, no long forms, no fuss.</p>
+          <button className={`${pillButton} mt-6 bg-gradient-to-r from-gold-light to-[#c2a15d] px-5 py-3.5 text-xs font-bold text-deep shadow-glow hover:brightness-105`} onClick={() => { setFormOpen(true); setSubmitted(false); }}>
+            Tell us about your property <ArrowRight size={16} />
+          </button>
+          <small className="mt-3 text-[9px] text-white/65">Just 2–3 minutes · No registration needed</small>
+        </div>
+        <div className="relative min-h-[280px] md:min-h-[420px]">
+          <img className="absolute inset-0 h-full w-full object-cover" src="https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?auto=format&fit=crop&w=1200&q=85" alt="Beautiful modern home ready for its next owner" />
+          <div className="absolute bottom-5 right-5 grid h-28 w-28 rotate-[-5deg] place-content-center rounded-full border border-gold bg-paper text-center font-serif text-sm leading-tight text-forest shadow-glow">
+            Good things<br /><em>start here.</em><small className="mt-2 font-body text-[6px] tracking-[.2em]">REYALO ESTATE</small>
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-emerald-50/70 px-5 py-14 text-center md:py-16">
+        <span className="font-serif text-6xl leading-none text-gold">“</span>
+        <blockquote className="mx-auto mt-1 max-w-2xl font-serif text-2xl leading-relaxed text-forest sm:text-3xl">The right place doesn’t just fit your life.<br className="hidden sm:block" /> It makes a little more room for it.</blockquote>
+        <p className="mt-5 text-[8px] font-semibold tracking-[.2em] text-muted">THE REYALO WAY · FIND. BUY. SELL. INVEST.</p>
+      </section>
+
+      <footer className="bg-deep px-[5%] pt-12 text-white md:px-[7%]">
+        <div className="grid gap-9 pb-9 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.3fr]">
+          <div>
+            <Brand />
+            <p className="mt-5 font-serif text-sm italic leading-6 text-white/65">Find. Buy. Sell. Invest.<br />A little closer to home.</p>
+          </div>
+          <div className="flex flex-col items-start gap-3 text-[10px] text-white/65">
+            <strong className="mb-1 text-gold-light">Find your place</strong>
+            <a className="hover:text-white" href="#properties">Buy a home</a>
+            <a className="hover:text-white" href="#properties" onClick={() => setPurpose("Rent")}>Find a rental</a>
+            <a className="hover:text-white" href="#sell" onClick={() => setFormOpen(true)}>List a property</a>
+          </div>
+          <div className="flex flex-col items-start gap-3 text-[10px] text-white/65">
+            <strong className="mb-1 text-gold-light">Get to know us</strong>
+            <a className="hover:text-white" href="#about">Our story</a>
+            <a className="hover:text-white" href="#properties">Our properties</a>
+            <a className="hover:text-white" href="#contact">Get in touch</a>
+          </div>
+          <div className="flex flex-col items-start gap-3 text-[10px] text-white/65">
+            <strong className="mb-1 text-gold-light">Let’s talk about it.</strong>
+            <a className="inline-flex items-center gap-2 font-display text-base font-semibold text-white hover:text-gold-light" href="tel:+919876543210"><FaPhoneAlt className="text-gold-light" aria-hidden="true" />+91 98765 43210</a>
+            <a className="inline-flex items-center gap-2 hover:text-white" href="mailto:hello@reyaloestate.com"><FaEnvelope className="text-gold-light" aria-hidden="true" />hello@reyaloestate.com</a>
+            <small className="mt-1">Ghazipur · Varanasi · Lucknow</small>
+          </div>
+        </div>
+        <div className="flex flex-col justify-between gap-3 border-t border-white/10 py-4 text-[8px] text-white/45 sm:flex-row sm:items-center">
+          <span>© 2026 Reyalo Estate. Made with care, right here.</span>
+          <div className="flex gap-5"><a href="#contact">Privacy</a><a href="#contact">Terms</a><span>Uttar Pradesh, India</span></div>
+        </div>
+      </footer>
+
+      {selected && (
+        <ModalShell onClose={() => setSelected(null)} wide>
+          <div className="grid md:grid-cols-2">
+            <div className="min-h-56 bg-cover bg-center md:min-h-[470px]" style={{ backgroundImage: `url(${selected.image})` }} />
+            <div className="p-6 pt-16 sm:p-9 sm:pt-16">
+              <span className="inline-flex rounded-full bg-emerald-50 px-3 py-1.5 text-[8px] font-bold uppercase tracking-[.12em] text-forest">{selected.tag}</span>
+              <p className="mt-5 font-display text-xl font-bold text-forest">{selected.priceLabel}</p>
+              <h2 className="mt-1 font-serif text-3xl font-semibold leading-tight text-ink">{selected.title}</h2>
+              <p className="mt-2 flex items-center gap-1.5 text-xs text-muted"><MapPin size={15} className="text-gold" />{selected.location}, {selected.city}</p>
+              <p className="mt-6 text-xs leading-6 text-muted">A thoughtfully chosen {selected.type.toLowerCase()} with room to make it your own. Get in touch with our local team to arrange a visit or ask us anything.</p>
+              <div className="mt-5 flex flex-wrap gap-4 border-t border-stone-200 pt-4 text-[10px] text-slate-600">
+                {selected.beds && <span className="flex items-center gap-1.5"><BedDouble size={15} />{selected.beds} beds</span>}
+                {selected.baths && <span className="flex items-center gap-1.5"><Bath size={15} />{selected.baths} baths</span>}
+                <span className="flex items-center gap-1.5"><Ruler size={15} />{selected.area}</span>
+              </div>
+              <div className="mt-6 flex flex-wrap gap-2">
+                <a className={`${greenButton} flex-1`} href="tel:+919876543210">Call now <ArrowRight size={15} /></a>
+                <a className={`${pillButton} border border-stone-200 px-4 py-3 text-xs text-forest hover:bg-emerald-50 hover:shadow-glow`} href="https://wa.me/919876543210?text=Hi%2C%20I%27m%20interested%20in%20a%20Reyalo%20Estate%20property" target="_blank" rel="noreferrer">WhatsApp</a>
+                <button className={`${pillButton} border border-stone-200 px-4 py-3 text-xs text-forest hover:bg-emerald-50 hover:shadow-glow`} onClick={() => { setVisitListing(selected); setVisitSubmitted(false); }}>Schedule a visit</button>
+              </div>
+            </div>
+          </div>
+        </ModalShell>
+      )}
+
+      {formOpen && (
+        <ModalShell onClose={() => setFormOpen(false)}>
+          <div className="p-6 pt-14 sm:p-9 sm:pt-14">
+            {submitted ? (
+              <div className="py-5">
+                <span className="mb-6 grid h-12 w-12 place-items-center rounded-full bg-emerald-100 text-forest"><Check size={23} /></span>
+                <Eyebrow>Thank you</Eyebrow>
+                <h2 className="mt-4 font-serif text-4xl text-forest">We’ll take it<br /><em>from here.</em></h2>
+                <p className="mt-4 text-xs leading-6 text-muted">Your property has been submitted for review. Our team will contact you after checking the details.</p>
+                {submissionReference && <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-xs font-semibold text-forest">Reference: {submissionReference}</p>}
+                <button className={`${greenButton} mt-6`} onClick={() => setFormOpen(false)}>Back to Reyalo <ArrowRight size={15} /></button>
+              </div>
+            ) : (
+              <>
+                <Eyebrow>A simple first step</Eyebrow>
+                <h2 className="mt-4 font-serif text-4xl leading-tight text-forest">Tell us about<br /><em>your property.</em></h2>
+                <p className="mb-5 mt-3 text-xs leading-5 text-muted">No account, no lengthy forms. A few details and our team will be in touch.</p>
+                <form className="space-y-3" onSubmit={submitOwnerListing}>
+                  <Field label="What would you like to do?"><select className={inputStyle} name="listingType" required defaultValue=""><option value="" disabled>Select one</option><option value="sell">Sell my property</option><option value="rent">Rent my property</option></select></Field>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="Property type"><select className={inputStyle} name="propertyType" required defaultValue=""><option value="" disabled>Choose type</option><option>House / Villa</option><option>Flat / Apartment</option><option>Plot / Land</option><option>Commercial space</option></select></Field>
+                    <Field label="City"><select className={inputStyle} name="city" required defaultValue=""><option value="" disabled>Choose city</option>{cities.slice(1).map((name) => <option key={name}>{name}</option>)}</select></Field>
+                  </div>
+                  <Field label="Area or locality"><input className={inputStyle} name="locality" required placeholder="e.g. Assi, Varanasi" /></Field>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="Expected price (₹)"><input className={inputStyle} name="expectedPrice" required type="number" min="1" placeholder="e.g. 8500000" /></Field>
+                    <Field label="Property size"><input className={inputStyle} name="size" required placeholder="e.g. 1,500 sq ft" /></Field>
+                  </div>
+                  <Field label="Photos (optional)"><input className={`${inputStyle} file:mr-2 file:rounded-full file:border-0 file:bg-emerald-50 file:px-3 file:py-1 file:text-[10px] file:font-semibold file:text-forest`} name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple /></Field>
+                  <Field label="Your name"><input className={inputStyle} name="ownerName" required placeholder="Name" /></Field>
+                  <Field label="Mobile number"><input className={inputStyle} name="ownerPhone" required type="tel" pattern="[0-9+() -]{10,}" placeholder="+91 98765 43210" /></Field>
+                  {formError && <p className="rounded-xl bg-rose-50 p-3 text-xs text-rose-700">{formError}</p>}
+                  <button className={`${greenButton} w-full disabled:cursor-wait disabled:opacity-60`} disabled={formBusy} type="submit">{formBusy ? "Sending…" : "Continue"} <ArrowRight size={15} /></button>
+                  <small className="block text-center text-[8px] text-muted">By continuing, you agree to be contacted by our Reyalo team.</small>
+                </form>
+              </>
+            )}
+          </div>
+        </ModalShell>
+      )}
+
+      {visitListing && (
+        <ModalShell onClose={() => setVisitListing(null)}>
+          <div className="p-6 pt-14 sm:p-9 sm:pt-14">
+            {visitSubmitted ? (
+              <div className="py-5">
+                <span className="mb-6 grid h-12 w-12 place-items-center rounded-full bg-emerald-100 text-forest"><Check size={23} /></span>
+                <Eyebrow>Request noted</Eyebrow>
+                <h2 className="mt-4 font-serif text-4xl leading-tight text-forest">Let’s find a<br /><em>time that works.</em></h2>
+                <p className="mt-4 text-xs leading-6 text-muted">Our local team will confirm the preferred time with you.</p>
+                {visitReference && <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-xs font-semibold text-forest">Request reference: {visitReference}</p>}
+                <button className={`${greenButton} mt-6`} onClick={() => setVisitListing(null)}>Done <ArrowRight size={15} /></button>
+              </div>
+            ) : (
+              <>
+                <Eyebrow>Come see it for yourself</Eyebrow>
+                <h2 className="mt-4 font-serif text-4xl text-forest">Plan a visit.</h2>
+                <p className="mb-5 mt-2 text-xs text-muted">{visitListing.title} · {visitListing.location}, {visitListing.city}</p>
+                <form className="space-y-3" onSubmit={submitVisitRequest}>
+                  <Field label="Your name"><input className={inputStyle} name="name" required placeholder="Name" /></Field>
+                  <Field label="Mobile number"><input className={inputStyle} name="phone" required type="tel" pattern="[0-9+() -]{10,}" placeholder="+91 98765 43210" /></Field>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="Preferred date"><input className={inputStyle} name="preferredDate" required type="date" min={new Date().toISOString().slice(0, 10)} /></Field>
+                    <Field label="Preferred time"><select className={inputStyle} name="preferredTime" required defaultValue=""><option value="" disabled>Choose time</option><option>Morning</option><option>Afternoon</option><option>Evening</option></select></Field>
+                  </div>
+                  {visitError && <p className="rounded-xl bg-rose-50 p-3 text-xs text-rose-700">{visitError}</p>}
+                  <button className={`${greenButton} w-full disabled:cursor-wait disabled:opacity-60`} disabled={visitBusy} type="submit">{visitBusy ? "Sending…" : "Request a visit"} <ArrowRight size={15} /></button>
+                  <small className="block text-center text-[8px] text-muted">Our local team will confirm availability with you.</small>
+                </form>
+              </>
+            )}
+          </div>
+        </ModalShell>
+      )}
+    </main>
+  );
+}
+
+const inputStyle =
+  "h-11 w-full rounded-xl border border-stone-200 bg-white px-3 text-xs text-ink outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100";
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="block space-y-1.5 text-[9px] font-semibold text-slate-600">
+      <span>{label}</span>
+      {children}
+    </label>
+  );
+}
