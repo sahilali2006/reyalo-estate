@@ -6,7 +6,7 @@ const leadSchema = new Schema(
     phone: { type: String, required: true, trim: true, maxlength: 25 },
     email: { type: String, trim: true, lowercase: true, maxlength: 160 },
     message: { type: String, trim: true, maxlength: 2000, default: "" },
-    source: { type: String, enum: ["property", "general", "owner"], default: "general", index: true },
+    source: { type: String, enum: ["property", "general", "owner", "contact"], default: "general", index: true },
     property: { type: Schema.Types.ObjectId, ref: "Property", index: true },
     status: { type: String, enum: ["new", "contacted", "qualified", "closed", "lost"], default: "new", index: true },
     assignedTo: { type: Schema.Types.ObjectId, ref: "User", index: true },

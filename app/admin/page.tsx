@@ -126,7 +126,7 @@ export default function AdminPage() {
   if (!user) {
     return <main className="grid min-h-screen place-items-center bg-gradient-to-br from-paper via-emerald-50 to-emerald-100 px-5 font-body text-ink">
       <form className="w-full max-w-md rounded-3xl border border-white bg-white p-7 shadow-card sm:p-9" onSubmit={login}>
-        <a className="flex items-center gap-3" href="/"><img src="/logo-icon.webp" alt="" className="h-12 w-12 rounded-2xl bg-forest object-contain p-1" /><span><strong className="block font-display text-lg text-forest">Reyalo Estate</strong><small className="text-[10px] tracking-widest text-muted">ADMIN SIGN IN</small></span></a>
+        <a className="flex items-center gap-3" href="/"><img src="/logo.webp" alt="" className="h-12 w-12 rounded-2xl bg-forest object-contain p-1" /><span><strong className="block font-display text-lg text-forest">Reyalo Estate</strong><small className="text-[10px] tracking-widest text-muted">ADMIN SIGN IN</small></span></a>
         <h1 className="mt-8 font-serif text-4xl text-ink">Welcome back.</h1>
         <p className="mt-2 text-xs text-muted">Sign in to manage listings, enquiries and your team.</p>
         <div className="mt-7 space-y-4">
@@ -145,7 +145,7 @@ export default function AdminPage() {
   return <main className="min-h-screen bg-[#f5f8f5] font-body text-ink">
     <div className="flex min-h-screen">
       <aside className="hidden w-64 shrink-0 flex-col bg-deep px-4 py-6 text-white lg:flex">
-        <a className="mb-9 flex items-center gap-3 px-2" href="/"><img src="/logo-icon.webp" alt="" className="h-10 w-10 rounded-xl bg-white object-contain p-1"/><span className="font-display text-base font-bold">reyalo<span className="text-gold-light">.</span><small className="mt-1 block text-[7px] tracking-[.28em] text-white/60">ESTATE ADMIN</small></span></a>
+        <a className="mb-9 flex items-center gap-3 px-2" href="/"><img src="/logo.webp" alt="" className="h-10 w-10 rounded-xl bg-forest object-contain p-1"/><span className="font-display text-base font-bold">reyalo<span className="text-gold-light">.</span><small className="mt-1 block text-[7px] tracking-[.28em] text-white/60">ESTATE ADMIN</small></span></a>
         <p className="mb-2 px-3 text-[9px] font-semibold uppercase tracking-[.18em] text-white/40">Workspace</p>
         <nav className="space-y-1">
           {navItems.map(({ id, label, icon: IconComponent }) => <button key={id} onClick={() => setTab(id)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-xs transition ${tab === id ? "bg-emerald-800 text-white shadow-glow" : "text-white/65 hover:bg-white/10 hover:text-white"}`}><IconComponent size={17}/>{label}</button>)}

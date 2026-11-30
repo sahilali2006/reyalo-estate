@@ -1,5 +1,6 @@
 ﻿import Link from "next/link";
 import { FaEnvelope, FaPhoneAlt } from "react-icons/fa";
+import { SocialLinks } from "@/components/SocialLinks";
 
 const footerLinks = [
   { label: "About Us", href: "/about-us" },
@@ -21,6 +22,7 @@ export function SiteFooter() {
           </Link>
           <p className="mt-3 max-w-xs font-serif text-base italic leading-6 text-white/70">Find. Buy. Sell. Invest.<br />A little closer to home.</p>
           <p className="mt-4 text-[9px] font-semibold uppercase tracking-[.16em] text-gold-light/80">Ghazipur | Varanasi | Lucknow</p>
+          <SocialLinks className="mt-5" />
         </div>
         <div className="flex flex-col items-start gap-3 text-xs text-white/70">
           <strong className="mb-1 text-[10px] font-bold uppercase tracking-[.18em] text-gold-light">Find your place</strong>
@@ -43,7 +45,7 @@ export function SiteFooter() {
         </div>
         <div className="flex flex-col items-start gap-3 text-xs text-white/70">
           <strong className="mb-1 text-[10px] font-bold uppercase tracking-[.18em] text-gold-light">Contact our team</strong>
-          <a className="inline-flex items-center gap-2 font-display text-base font-semibold text-white hover:text-gold-light" href="tel:+919876543210"><FaPhoneAlt className="text-gold-light" aria-hidden="true" />+91 98765 43210</a>
+          <a className="inline-flex items-center gap-2 font-display text-base font-semibold text-white hover:text-gold-light" href="tel:+918299312391"><FaPhoneAlt className="text-gold-light" aria-hidden="true" />+91 82993 12391</a>
           <a className="inline-flex items-center gap-2 transition hover:text-white" href="mailto:hello@reyaloestate.com"><FaEnvelope className="text-gold-light" aria-hidden="true" />hello@reyaloestate.com</a>
           <a className="mt-2 rounded-full border border-gold-light/50 px-4 py-2.5 text-[10px] font-semibold text-gold-light transition hover:bg-gold-light hover:text-deep" href="/contact">Contact the Reyalo team</a>
         </div>

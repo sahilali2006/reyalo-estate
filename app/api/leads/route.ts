@@ -15,6 +15,7 @@ const leadSchema = z.object({
   email: z.union([z.string().email().max(160), z.literal("")]).optional(),
   message: z.string().trim().max(2000).optional(),
   propertyId: z.string().optional(),
+  source: z.literal("contact").optional(),
 });
 
 export async function POST(request: Request) {
@@ -39,7 +40,7 @@ export async function POST(request: Request) {
       email: input.data.email || undefined,
       message: input.data.message || "",
       property: propertyId,
-      source: propertyId ? "property" : "general",
+      source: propertyId ? "property" : input.data.source || "general",
       referenceCode: referenceCode("LD"),
     });
     return json({ id: String(lead._id), referenceCode: lead.referenceCode, status: lead.status }, 201);

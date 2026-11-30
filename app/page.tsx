@@ -8,13 +8,17 @@ import {
   Check,
   Heart,
   MapPin,
-  Menu,
   Ruler,
   Search,
   X,
 } from "lucide-react";
 import { FaEnvelope, FaPhoneAlt } from "react-icons/fa";
 import { FloatingContact } from "@/components/FloatingContact";
+import { COMPANY_CALL_LINK, propertyWhatsappLink } from "@/lib/contact";
+import { MobileTabBar } from "@/components/MobileTabBar";
+import { SocialLinks } from "@/components/SocialLinks";
+import { AnimatePresence, motion } from "framer-motion";
+import { ParallaxBackground, Reveal, Stagger, StaggerItem, fadeUp } from "@/components/motion";
 
 type Listing = {
   id: string;
@@ -30,6 +34,9 @@ type Listing = {
   listingType?: "sell" | "rent";
   tag: string;
   image: string;
+  ref?: string;
+  description?: string;
+  amenities?: string[];
 };
 
 const sampleListings: Listing[] = [
@@ -39,14 +46,14 @@ const sampleListings: Listing[] = [
     location: "Sushant Golf City",
     city: "Lucknow",
     price: 12500000,
-    priceLabel: "â‚¹1.25 Cr",
+    priceLabel: "₹1.25 Cr",
     beds: 4,
     baths: 4,
     area: "2,450 sq ft",
     type: "House",
     tag: "Ready to move",
     image:
-      "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1000&q=85",
+      "/images/house-corner.webp",
   },
   {
     id: "RE-1036",
@@ -54,14 +61,14 @@ const sampleListings: Listing[] = [
     location: "Assi, Varanasi",
     city: "Varanasi",
     price: 8200000,
-    priceLabel: "â‚¹82 Lakh",
+    priceLabel: "₹82 Lakh",
     beds: 3,
     baths: 3,
     area: "1,680 sq ft",
     type: "Apartment",
     tag: "Owner listed",
     image:
-      "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1000&q=85",
+      "/images/apartment-varanasi.webp",
   },
   {
     id: "RE-1021",
@@ -69,12 +76,12 @@ const sampleListings: Listing[] = [
     location: "Mahubia Bagh",
     city: "Ghazipur",
     price: 2450000,
-    priceLabel: "â‚¹24.5 Lakh",
+    priceLabel: "₹24.5 Lakh",
     area: "1,800 sq ft",
     type: "Plot",
     tag: "Verified location",
     image:
-      "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1000&q=85",
+      "/images/plot-land.webp",
   },
   {
     id: "RE-1009",
@@ -82,14 +89,14 @@ const sampleListings: Listing[] = [
     location: "Rohania, Varanasi",
     city: "Varanasi",
     price: 6800000,
-    priceLabel: "â‚¹68 Lakh",
+    priceLabel: "₹68 Lakh",
     beds: 3,
     baths: 2,
     area: "1,420 sq ft",
     type: "House",
     tag: "New listing",
     image:
-      "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1000&q=85",
+      "/images/house-family.webp",
   },
   {
     id: "RE-0984",
@@ -97,14 +104,14 @@ const sampleListings: Listing[] = [
     location: "Indira Nagar",
     city: "Lucknow",
     price: 28500,
-    priceLabel: "â‚¹28,500 / mo",
+    priceLabel: "₹28,500 / mo",
     beds: 2,
     baths: 2,
     area: "1,050 sq ft",
     type: "Apartment",
     tag: "For rent",
     image:
-      "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1000&q=85",
+      "/images/apartment-rent.webp",
   },
   {
     id: "RE-0962",
@@ -112,12 +119,12 @@ const sampleListings: Listing[] = [
     location: "Ghazipur City",
     city: "Ghazipur",
     price: 45000,
-    priceLabel: "â‚¹45,000 / mo",
+    priceLabel: "₹45,000 / mo",
     area: "920 sq ft",
     type: "Commercial",
     tag: "High visibility",
     image:
-      "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1000&q=85",
+      "/images/storefront.svg",
   },
 ];
 
@@ -128,8 +135,8 @@ function formatPrice(price: number, listingType: "sell" | "rent") {
   if (listingType === "rent") {
     return `${new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(price)} / mo`;
   }
-  if (price >= 10_000_000) return `â‚¹${(price / 10_000_000).toFixed(2).replace(/\.00$/, "")} Cr`;
-  if (price >= 100_000) return `â‚¹${(price / 100_000).toFixed(1).replace(/\.0$/, "")} Lakh`;
+  if (price >= 10_000_000) return `₹${(price / 10_000_000).toFixed(2).replace(/\.00$/, "")} Cr`;
+  if (price >= 100_000) return `₹${(price / 100_000).toFixed(1).replace(/\.0$/, "")} Lakh`;
   return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(price);
 }
 
@@ -147,6 +154,9 @@ function normalizeProperty(property: Record<string, any>): Listing {
     area: property.size,
     type: type.includes("House") ? "House" : type.includes("Flat") || type.includes("Apartment") ? "Apartment" : type.includes("Plot") || type.includes("Land") ? "Plot" : type.includes("Commercial") || type.includes("Shop") || type.includes("Office") ? "Commercial" : type,
     listingType: property.listingType,
+    ref: property.referenceCode,
+    description: property.description,
+    amenities: Array.isArray(property.amenities) ? property.amenities : undefined,
     tag: property.featured ? "Featured" : property.listingType === "rent" ? "For rent" : "Verified listing",
     image: property.images?.[0]?.url || sampleListings[0].image,
   };
@@ -182,14 +192,16 @@ function PropertyCard({
   onSelect,
   saved,
   onSave,
+  index = 0,
 }: {
   item: Listing;
+  index?: number;
   onSelect: (item: Listing) => void;
   saved: boolean;
   onSave: () => void;
 }) {
   return (
-    <article className="group relative overflow-hidden rounded-2xl border border-stone-200/80 bg-white transition duration-300 hover:-translate-y-1 hover:shadow-card">
+    <motion.article layout="position" initial={{ opacity: 0, y: 34 }} whileInView={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.94 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.55, delay: (index % 3) * 0.08, ease: [0.22, 1, 0.36, 1] }} whileHover={{ y: -6, transition: { duration: 0.25 } }} className="group relative overflow-hidden rounded-2xl border border-stone-200/80 bg-white transition-shadow duration-300 hover:shadow-card">
       <button
         className="relative block h-56 w-full bg-cover bg-center text-left"
         onClick={() => onSelect(item)}
@@ -207,7 +219,7 @@ function PropertyCard({
         onClick={onSave}
         aria-label={saved ? "Remove from saved" : "Save property"}
       >
-        <Heart className={saved ? "fill-current" : ""} size={17} />
+        <motion.span key={String(saved)} className="grid place-items-center" initial={{ scale: saved ? 0.3 : 1 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 520, damping: 11 }}><Heart className={saved ? "fill-current" : ""} size={17} /></motion.span>
       </button>
       <div className="p-5">
         <p className="font-display text-lg font-bold tracking-tight text-forest">{item.priceLabel}</p>
@@ -227,7 +239,7 @@ function PropertyCard({
           <span className="flex items-center gap-1.5"><Ruler size={14} />{item.area}</span>
         </div>
       </div>
-    </article>
+    </motion.article>
   );
 }
 
@@ -241,15 +253,23 @@ function ModalShell({
   wide?: boolean;
 }) {
   return (
-    <div
+    <motion.div
       className="fixed inset-0 z-50 flex items-center justify-center bg-deep/75 p-4 backdrop-blur-sm"
       onClick={onClose}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2 }}
     >
-      <section
+      <motion.section
         className={`relative max-h-[92vh] w-full overflow-auto rounded-3xl bg-paper shadow-card ${
           wide ? "max-w-3xl" : "max-w-lg"
         }`}
         onClick={(event) => event.stopPropagation()}
+        initial={{ opacity: 0, y: 44, scale: 0.95 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 24, scale: 0.97 }}
+        transition={{ type: "spring", stiffness: 380, damping: 32 }}
       >
         <button
           className="absolute right-4 top-4 z-10 grid h-10 w-10 place-items-center rounded-full bg-white text-ink shadow-md transition hover:rotate-90 hover:shadow-glow"
@@ -259,8 +279,8 @@ function ModalShell({
           <X size={18} />
         </button>
         {children}
-      </section>
-    </div>
+      </motion.section>
+    </motion.div>
   );
 }
 
@@ -278,7 +298,6 @@ export default function Home() {
   const [visitListing, setVisitListing] = useState<Listing | null>(null);
   const [visitSubmitted, setVisitSubmitted] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [formError, setFormError] = useState("");
   const [formBusy, setFormBusy] = useState(false);
@@ -382,67 +401,53 @@ export default function Home() {
         <span>Thoughtful property advice, right here in Uttar Pradesh</span>
         <span className="hidden items-center gap-2 sm:flex">
           Have a question?
-          <a className="inline-flex items-center gap-1.5 text-gold-light" href="tel:+919876543210">
-            <FaPhoneAlt aria-hidden="true" /> +91 98765 43210
+          <a className="inline-flex items-center gap-1.5 text-gold-light" href="tel:+918299312391">
+            <FaPhoneAlt aria-hidden="true" /> +91 82993 12391
           </a>
         </span>
       </div>
 
       <header className="sticky top-0 z-40 flex h-[82px] items-center justify-between border-b border-gold-light/20 bg-[linear-gradient(110deg,#0b1711_0%,#176344_52%,#0b1711_100%)] px-[5%] text-white shadow-[0_16px_36px_-24px_rgba(0,0,0,.9)] md:h-[96px] md:px-[7%]">
         <Brand />
-        <nav
-          className={`absolute left-0 right-0 top-full flex-col gap-5 border-t border-gold-light/20 bg-deep px-[5%] py-5 shadow-card md:static md:flex md:flex-row md:items-center md:gap-7 md:border-0 md:bg-transparent md:p-0 md:shadow-none ${
-            mobileMenuOpen ? "flex" : "hidden"
-          }`}
-        >
-          <a className="text-sm text-white/90 transition hover:text-gold-light" href="/buy" onClick={() => setMobileMenuOpen(false)}>Buy</a>
-          <a className="text-sm text-white/90 transition hover:text-gold-light" href="/rent" onClick={() => setMobileMenuOpen(false)}>Rent</a>
-          <a className="text-sm text-white/90 transition hover:text-gold-light" href="#sell" onClick={() => { setFormOpen(true); setMobileMenuOpen(false); }}>Sell</a>
-          <a className="text-sm text-white/90 transition hover:text-gold-light" href="#about" onClick={() => setMobileMenuOpen(false)}>Our story</a>
+        <nav className="hidden items-center gap-7 md:flex">
+          <a className="text-sm text-white/90 transition hover:text-gold-light" href="/buy">Buy</a>
+          <a className="text-sm text-white/90 transition hover:text-gold-light" href="/rent">Rent</a>
+          <a className="text-sm text-white/90 transition hover:text-gold-light" href="#sell" onClick={() => setFormOpen(true)}>Sell</a>
+          <a className="text-sm text-white/90 transition hover:text-gold-light" href="#about">Our story</a>
         </nav>
         <div className="flex items-center gap-5">
-          <a className="hidden items-center gap-2 text-xs font-semibold text-white lg:inline-flex" href="tel:+919876543210">
-            <FaPhoneAlt className="text-gold-light" aria-hidden="true" /> +91 98765 43210
+          <a className="hidden items-center gap-2 text-xs font-semibold text-white lg:inline-flex" href="tel:+918299312391">
+            <FaPhoneAlt className="text-gold-light" aria-hidden="true" /> +91 82993 12391
           </a>
-          <button className={`${pillButton} hidden bg-gradient-to-r from-gold-light to-gold px-5 py-3 text-xs text-deep shadow-glow hover:brightness-110 sm:inline-flex`} onClick={() => setFormOpen(true)}>
+          <button className={`${pillButton} bg-gradient-to-r from-gold-light to-gold px-4 py-2.5 text-xs text-deep shadow-glow hover:brightness-110 sm:px-5 sm:py-3`} onClick={() => setFormOpen(true)}>
             List your property <ArrowRight size={15} />
-          </button>
-          <button
-            className="grid h-10 w-10 place-items-center rounded-full text-white transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-light md:hidden"
-            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-            aria-expanded={mobileMenuOpen}
-            onClick={() => setMobileMenuOpen((open) => !open)}
-          >
-            <Menu size={21} />
           </button>
         </div>
       </header>
 
       <section className="relative isolate min-h-[610px] overflow-hidden bg-deep text-white" id="home">
-        <div
-          className="absolute inset-0 -z-20 scale-[1.02] bg-cover bg-center"
-          style={{ backgroundImage: "url(https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=2200&q=90)" }}
-        />
+        <ParallaxBackground image="/images/hero.webp" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-deep/95 via-deep/70 to-deep/15" />
         <div className="mx-auto w-[90%] max-w-6xl pb-28 pt-20 md:pb-24 md:pt-24">
-          <div className="animate-fade-up motion-reduce:animate-none max-w-3xl">
-            <Eyebrow light>A more personal way to find home</Eyebrow>
-            <h1 className="mt-6 font-serif text-5xl font-medium leading-[1.08] tracking-tight sm:text-6xl lg:text-7xl">
+          <Stagger immediate stagger={0.14} delay={0.15} className="max-w-3xl">
+            <StaggerItem><Eyebrow light>A more personal way to find home</Eyebrow></StaggerItem>
+            <motion.h1 variants={fadeUp} className="mt-6 font-serif text-5xl font-medium leading-[1.08] tracking-tight sm:text-6xl lg:text-7xl">
               Find a place<br />that feels like <em className="text-gold-light">yours.</em>
-            </h1>
-            <p className="mt-5 max-w-xl text-sm leading-7 text-white/80">
+            </motion.h1>
+            <motion.p variants={fadeUp} className="mt-5 max-w-xl text-sm leading-7 text-white/80">
               Good homes. Good people. A little more local knowledge.
-              <br className="hidden sm:block" /> Letâ€™s find the right place to begin.
-            </p>
+              <br className="hidden sm:block" /> Let’s find the right place to begin.
+            </motion.p>
 
-            <div className="mt-8 max-w-3xl rounded-3xl border border-white/50 bg-white p-3 text-ink shadow-[0_24px_75px_-28px_rgba(16,185,129,.55),0_30px_70px_-35px_rgba(218,190,111,.65)] sm:p-5">
+            <motion.div variants={fadeUp} className="mt-8 max-w-3xl rounded-3xl border border-white/50 bg-white p-3 text-ink shadow-[0_24px_75px_-28px_rgba(16,185,129,.55),0_30px_70px_-35px_rgba(218,190,111,.65)] sm:p-5">
               <div className="flex gap-2 border-b border-stone-100 px-1 pb-3">
                 {["Buy", "Rent", "Commercial"].map((tab) => (
                   <button
                     key={tab}
-                    className={`${pillButton} px-4 py-2 text-[11px] ${purpose === tab ? "bg-forest text-white shadow-glow" : "text-slate-500 hover:bg-emerald-50 hover:text-forest"}`}
+                    className={`${pillButton} relative isolate px-4 py-2 text-[11px] ${purpose === tab ? "text-white" : "text-slate-500 hover:bg-emerald-50 hover:text-forest"}`}
                     onClick={() => setPurpose(tab)}
                   >
+                    {purpose === tab && <motion.span layoutId="hero-tab" className="absolute inset-0 -z-10 rounded-full bg-forest shadow-glow" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
                     {tab}
                   </button>
                 ))}
@@ -454,7 +459,7 @@ export default function Home() {
                     className="min-w-0 flex-1 bg-transparent text-xs text-ink outline-none placeholder:text-slate-400"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Try â€˜a sunny 3 bed in Varanasiâ€™"
+                    placeholder="Try ‘a sunny 3 bed in Varanasi’"
                     aria-label="Search properties"
                   />
                 </label>
@@ -474,8 +479,8 @@ export default function Home() {
                   <button className="rounded-full px-2 py-1 text-slate-600 transition hover:bg-emerald-50 hover:text-forest" key={name} onClick={() => setCity(name)}>{name}</button>
                 ))}
               </div>
-            </div>
-          </div>
+            </motion.div>
+          </Stagger>
         </div>
         <div className="absolute bottom-9 right-[7%] hidden items-center gap-3 text-[8px] uppercase tracking-[.14em] text-white sm:flex">
           <span className="font-serif text-2xl italic text-gold-light">01</span>
@@ -487,22 +492,22 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="grid gap-5 border-b border-emerald-950/5 bg-emerald-50/70 px-[5%] py-7 sm:grid-cols-2 lg:grid-cols-4 lg:px-[7%]">
-        <p className="font-serif text-lg leading-tight text-forest">Rooted here.<br /><strong>Ready to help.</strong></p>
+      <Stagger as="section" stagger={0.12} className="grid gap-5 border-b border-emerald-950/5 bg-emerald-50/70 px-[5%] py-7 sm:grid-cols-2 lg:grid-cols-4 lg:px-[7%]">
+        <motion.p variants={fadeUp} className="font-serif text-lg leading-tight text-forest">Rooted here.<br /><strong>Ready to help.</strong></motion.p>
         {[
-          ["âœ³", "Local, by nature", "We know these neighbourhoods"],
-          ["âŒ‚", "People over paperwork", "A simpler way to find your place"],
-          ["â†—", "Here for the whole move", "From first look to key handover"],
+          ["✳", "Local, by nature", "We know these neighbourhoods"],
+          ["⌂", "People over paperwork", "A simpler way to find your place"],
+          ["↗", "Here for the whole move", "From first look to key handover"],
         ].map(([icon, title, caption]) => (
-          <div className="flex items-center gap-3 border-emerald-900/10 sm:border-l sm:pl-5" key={title}>
+          <motion.div variants={fadeUp} className="flex items-center gap-3 border-emerald-900/10 sm:border-l sm:pl-5" key={title}>
             <span className="font-serif text-2xl text-gold">{icon}</span>
             <span><strong className="block text-[10px] font-semibold text-forest">{title}</strong><small className="mt-1 block text-[9px] text-muted">{caption}</small></span>
-          </div>
+          </motion.div>
         ))}
-      </section>
+      </Stagger>
 
       <section className="px-[5%] py-16 md:px-[7%] md:py-24" id="properties">
-        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+        <Reveal className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div>
             <Eyebrow>A few places to start</Eyebrow>
             <h2 className="mt-4 font-serif text-4xl font-medium leading-tight text-forest sm:text-5xl">Homes with a little<br /><em>something about them.</em></h2>
@@ -510,36 +515,37 @@ export default function Home() {
           <a className="inline-flex w-fit items-center gap-3 rounded-full border border-emerald-900/15 px-5 py-3 text-[10px] font-semibold text-forest transition hover:border-emerald-300 hover:bg-emerald-50 hover:shadow-glow" href={purpose === "Rent" ? "/rent" : "/buy"}>
             See every property <ArrowRight size={16} />
           </a>
-        </div>
-        <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        </Reveal>
+        <Reveal delay={0.1} className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap gap-2">
             {categories.map((item) => (
               <button
                 key={item}
-                className={`${pillButton} border px-4 py-2.5 text-[10px] ${category === item ? "border-forest bg-forest text-white shadow-glow" : "border-stone-200 bg-white text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:shadow-glow"}`}
+                className={`${pillButton} relative isolate border px-4 py-2.5 text-[10px] ${category === item ? "border-forest text-white" : "border-stone-200 bg-white text-slate-600 hover:border-emerald-300 hover:bg-emerald-50 hover:shadow-glow"}`}
                 onClick={() => setCategory(item)}
               >
+                {category === item && <motion.span layoutId="category-pill" className="absolute inset-0 -z-10 rounded-full bg-forest shadow-glow" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
                 {item}
               </button>
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <input className="h-10 w-36 rounded-full border border-stone-200 bg-white px-4 text-[10px] outline-none focus:border-emerald-500" type="number" min="0" placeholder="Min. price â‚¹" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} aria-label="Minimum price" />
-            <input className="h-10 w-36 rounded-full border border-stone-200 bg-white px-4 text-[10px] outline-none focus:border-emerald-500" type="number" min="0" placeholder="Max. price â‚¹" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} aria-label="Maximum price" />
+            <input className="h-10 w-36 rounded-full border border-stone-200 bg-white px-4 text-[10px] outline-none focus:border-emerald-500" type="number" min="0" placeholder="Min. price ₹" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} aria-label="Minimum price" />
+            <input className="h-10 w-36 rounded-full border border-stone-200 bg-white px-4 text-[10px] outline-none focus:border-emerald-500" type="number" min="0" placeholder="Max. price ₹" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} aria-label="Maximum price" />
             <label className="flex h-10 items-center gap-2 rounded-full border border-stone-200 bg-white px-4 text-[10px] text-muted">Sort<select className="bg-transparent font-semibold text-forest outline-none" value={sort} onChange={(event) => setSort(event.target.value)}><option value="newest">Newest</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option></select></label>
             <p className="w-full text-[10px] text-muted sm:w-auto">{filtered.length} thoughtfully chosen places</p>
           </div>
-        </div>
+        </Reveal>
         {filtered.length ? (
           <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            {filtered.map((item) => (
-              <PropertyCard key={item.id} item={item} onSelect={setSelected} saved={saved.includes(item.id)} onSave={() => toggleSave(item.id)} />
-            ))}
+            <AnimatePresence>{filtered.map((item, index) => (
+              <PropertyCard key={item.id} index={index} item={item} onSelect={setSelected} saved={saved.includes(item.id)} onSave={() => toggleSave(item.id)} />
+            ))}</AnimatePresence>
           </div>
         ) : (
           <div className="mt-5 flex flex-col items-center gap-3 rounded-3xl bg-emerald-50 px-5 py-12 text-center">
             <strong className="font-serif text-2xl text-forest">No places found just yet.</strong>
-            <span className="text-xs text-muted">Try another city or category and weâ€™ll keep looking.</span>
+            <span className="text-xs text-muted">Try another city or category and we’ll keep looking.</span>
             <button className={greenButton} onClick={() => { setCity("All cities"); setCategory("All homes"); setQuery(""); setMinPrice(""); setMaxPrice(""); setSort("newest"); setPurpose("Buy"); }}>Clear search</button>
           </div>
         )}
@@ -548,34 +554,34 @@ export default function Home() {
         </a>
       </section>
 
-      <section className="grid bg-emerald-50/60 md:grid-cols-2" id="about">
-        <div className="relative min-h-[320px] md:min-h-[500px]">
-          <img className="absolute inset-0 h-full w-full object-cover" src="https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1200&q=85" alt="Sunlit home with a welcoming courtyard" />
+      <section className="grid overflow-hidden bg-emerald-50/60 md:grid-cols-2" id="about">
+        <Reveal x={-40} y={0} className="relative min-h-[320px] md:min-h-[500px]">
+          <img className="absolute inset-0 h-full w-full object-cover" src="/images/about-team.webp" alt="Sunlit home with a welcoming courtyard" />
           <span className="absolute bottom-6 left-[7%] rounded-full bg-deep/70 px-4 py-2 font-serif text-sm italic text-white backdrop-blur">A home is more than an address.</span>
-        </div>
-        <div className="flex flex-col justify-center px-[8%] py-14 md:px-[12%] md:py-20">
+        </Reveal>
+        <Reveal x={40} y={0} delay={0.12} className="flex flex-col justify-center px-[8%] py-14 md:px-[12%] md:py-20">
           <Eyebrow>A little about us</Eyebrow>
           <h2 className="mt-4 font-serif text-4xl font-medium leading-tight text-forest sm:text-5xl">We know a house<br />is never <em>just a house.</em></h2>
-          <p className="mt-5 max-w-md text-xs leading-6 text-muted">Itâ€™s Sunday mornings, a longer table, the first key of your own. Weâ€™re a local team that believes finding a place should feel as good as living in it.</p>
+          <p className="mt-5 max-w-md text-xs leading-6 text-muted">It’s Sunday mornings, a longer table, the first key of your own. We’re a local team that believes finding a place should feel as good as living in it.</p>
           <p className="mt-3 max-w-md text-xs leading-6 text-muted">So we listen first, share what we know, and stay close from the first conversation to the moment you walk in.</p>
           <a className="mt-6 inline-flex w-fit items-center gap-2 rounded-full border border-emerald-900/15 px-5 py-3 text-[10px] font-semibold text-forest transition hover:bg-white hover:shadow-glow" href="#contact">Get to know Reyalo <ArrowRight size={16} /></a>
-          <p className="mt-7 font-serif text-sm italic text-muted">Your neighbourhood property people <span className="ml-2 not-italic text-gold">âœ³</span></p>
-        </div>
+          <p className="mt-7 font-serif text-sm italic text-muted">Your neighbourhood property people <span className="ml-2 not-italic text-gold">✳</span></p>
+        </Reveal>
       </section>
 
       <section className="px-[5%] py-16 md:px-[7%] md:py-24">
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+        <Reveal className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div><Eyebrow>Places we call home</Eyebrow><h2 className="mt-4 font-serif text-4xl font-medium leading-tight text-forest sm:text-5xl">Local looks good<br /><em>on you.</em></h2></div>
-          <p className="max-w-xs text-xs leading-6 text-muted">From the old lanes of Varanasi to a quieter corner in Lucknow, weâ€™ll help you find your kind of place.</p>
-        </div>
-        <div className="mt-7 grid gap-4 md:grid-cols-3">
+          <p className="max-w-xs text-xs leading-6 text-muted">From the old lanes of Varanasi to a quieter corner in Lucknow, we’ll help you find your kind of place.</p>
+        </Reveal>
+        <Stagger stagger={0.14} className="mt-7 grid gap-4 md:grid-cols-3">
           {[
-            { name: "Varanasi", count: "18 places to explore", image: "https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=900&q=85" },
-            { name: "Lucknow", count: "12 places to explore", image: "https://images.unsplash.com/photo-1599661046827-dacff0c0f09a?auto=format&fit=crop&w=900&q=85" },
-            { name: "Ghazipur", count: "9 places to explore", image: "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=900&q=85" },
+            { name: "Varanasi", count: "18 places to explore", image: "/images/city-varanasi.webp" },
+            { name: "Lucknow", count: "12 places to explore", image: "/images/city-lucknow.webp" },
+            { name: "Ghazipur", count: "9 places to explore", image: "/images/city-ghazipur.webp" },
           ].map((item, index) => (
-            <button
-              className="group relative flex h-56 flex-col justify-between overflow-hidden rounded-3xl bg-cover bg-center p-5 text-left text-white shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-glow sm:h-64"
+            <motion.button variants={fadeUp} whileHover={{ y: -6 }} whileTap={{ scale: 0.98 }}
+              className="group relative flex h-56 flex-col justify-between overflow-hidden rounded-3xl bg-cover bg-center p-5 text-left text-white shadow-card transition duration-300  hover:shadow-glow sm:h-64"
               key={item.name}
               onClick={() => { setCity(item.name); document.getElementById("properties")?.scrollIntoView({ behavior: "smooth" }); }}
               style={{ backgroundImage: `linear-gradient(0deg,rgba(11,23,17,.78),rgba(11,23,17,.05)),url(${item.image})` }}
@@ -585,42 +591,45 @@ export default function Home() {
                 <span><strong className="block font-serif text-3xl font-medium">{item.name}</strong><small className="mt-1 block text-[9px] text-white/75">{item.count}</small></span>
                 <span className="grid h-10 w-10 place-items-center rounded-full border border-white/70 transition group-hover:border-transparent group-hover:bg-gold group-hover:text-deep"><ArrowRight size={17} /></span>
               </span>
-            </button>
+            </motion.button>
           ))}
-        </div>
+        </Stagger>
       </section>
 
       <section className="grid overflow-hidden bg-forest text-white md:grid-cols-2" id="sell">
-        <div className="flex flex-col items-start justify-center px-[8%] py-14 md:px-[14%] md:py-16">
+        <Reveal x={-40} y={0} className="flex flex-col items-start justify-center px-[8%] py-14 md:px-[14%] md:py-16">
           <Eyebrow light>For owners, too</Eyebrow>
           <h2 className="mt-4 font-serif text-4xl font-medium leading-tight sm:text-5xl">Ready for your<br /><em className="text-gold-light">next chapter?</em></h2>
-          <p className="mt-4 max-w-sm text-xs leading-6 text-white/75">Tell us a little about your property. Weâ€™ll take it from there â€” no account, no long forms, no fuss.</p>
+          <p className="mt-4 max-w-sm text-xs leading-6 text-white/75">Tell us a little about your property. We’ll take it from there — no account, no long forms, no fuss.</p>
           <button className={`${pillButton} mt-6 bg-gradient-to-r from-gold-light to-[#c2a15d] px-5 py-3.5 text-xs font-bold text-deep shadow-glow hover:brightness-105`} onClick={() => { setFormOpen(true); setSubmitted(false); }}>
             Tell us about your property <ArrowRight size={16} />
           </button>
-          <small className="mt-3 text-[9px] text-white/65">Just 2â€“3 minutes Â· No registration needed</small>
-        </div>
-        <div className="relative min-h-[280px] md:min-h-[420px]">
-          <img className="absolute inset-0 h-full w-full object-cover" src="https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?auto=format&fit=crop&w=1200&q=85" alt="Beautiful modern home ready for its next owner" />
-          <div className="absolute bottom-5 right-5 grid h-28 w-28 rotate-[-5deg] place-content-center rounded-full border border-gold bg-paper text-center font-serif text-sm leading-tight text-forest shadow-glow">
+          <small className="mt-3 text-[9px] text-white/65">Just 2–3 minutes · No registration needed</small>
+        </Reveal>
+        <Reveal x={40} y={0} delay={0.12} className="relative min-h-[280px] md:min-h-[420px]">
+          <img className="absolute inset-0 h-full w-full object-cover" src="/images/sell-property.webp" alt="Beautiful modern home ready for its next owner" />
+          <motion.div initial={{ scale: 0, rotate: -40, opacity: 0 }} whileInView={{ scale: 1, rotate: -5, opacity: 1 }} viewport={{ once: true }} transition={{ type: "spring", stiffness: 180, damping: 14, delay: 0.5 }} className="absolute bottom-5 right-5 grid h-28 w-28 place-content-center rounded-full border border-gold bg-paper text-center font-serif text-sm leading-tight text-forest shadow-glow">
             Good things<br /><em>start here.</em><small className="mt-2 font-body text-[6px] tracking-[.2em]">REYALO ESTATE</small>
-          </div>
-        </div>
+          </motion.div>
+        </Reveal>
       </section>
 
       <section className="bg-emerald-50/70 px-5 py-14 text-center md:py-16">
-        <span className="font-serif text-6xl leading-none text-gold">â€œ</span>
-        <blockquote className="mx-auto mt-1 max-w-2xl font-serif text-2xl leading-relaxed text-forest sm:text-3xl">The right place doesnâ€™t just fit your life.<br className="hidden sm:block" /> It makes a little more room for it.</blockquote>
-        <p className="mt-5 text-[8px] font-semibold tracking-[.2em] text-muted">THE REYALO WAY Â· FIND. BUY. SELL. INVEST.</p>
+        <Reveal>
+        <span className="font-serif text-6xl leading-none text-gold">“</span>
+        <blockquote className="mx-auto mt-1 max-w-2xl font-serif text-2xl leading-relaxed text-forest sm:text-3xl">The right place doesn’t just fit your life.<br className="hidden sm:block" /> It makes a little more room for it.</blockquote>
+        <p className="mt-5 text-[8px] font-semibold tracking-[.2em] text-muted">THE REYALO WAY · FIND. BUY. SELL. INVEST.</p>
+        </Reveal>
       </section>
 
       <footer className="relative isolate overflow-hidden bg-[linear-gradient(135deg,#0b1711_0%,#103d2a_58%,#0b1711_100%)] px-[5%] pt-12 text-white md:px-[7%]">
         <div className="pointer-events-none absolute -right-24 -top-28 -z-10 h-80 w-80 rounded-full bg-emerald-400/10 blur-3xl" />
-        <div className="relative mx-auto grid max-w-7xl gap-10 pb-10 sm:grid-cols-2 lg:grid-cols-[1.25fr_.8fr_1.2fr_1.1fr]">
+        <Reveal className="relative mx-auto grid max-w-7xl gap-10 pb-10 sm:grid-cols-2 lg:grid-cols-[1.25fr_.8fr_1.2fr_1.1fr]">
           <div>
             <Brand />
             <p className="mt-3 max-w-xs font-serif text-base italic leading-6 text-white/70">Find. Buy. Sell. Invest.<br />A little closer to home.</p>
             <p className="mt-4 text-[9px] font-semibold uppercase tracking-[.16em] text-gold-light/80">Ghazipur | Varanasi | Lucknow</p>
+            <SocialLinks className="mt-5" />
           </div>
           <div className="flex flex-col items-start gap-3 text-xs text-white/70">
             <strong className="mb-1 text-[10px] font-bold uppercase tracking-[.18em] text-gold-light">Find your place</strong>
@@ -647,18 +656,18 @@ export default function Home() {
           </div>
           <div className="flex flex-col items-start gap-3 text-xs text-white/70">
             <strong className="mb-1 text-[10px] font-bold uppercase tracking-[.18em] text-gold-light">Contact our team</strong>
-            <a className="inline-flex items-center gap-2 font-display text-base font-semibold text-white hover:text-gold-light" href="tel:+919876543210"><FaPhoneAlt className="text-gold-light" aria-hidden="true" />+91 98765 43210</a>
+            <a className="inline-flex items-center gap-2 font-display text-base font-semibold text-white hover:text-gold-light" href="tel:+918299312391"><FaPhoneAlt className="text-gold-light" aria-hidden="true" />+91 82993 12391</a>
             <a className="inline-flex items-center gap-2 hover:text-white" href="mailto:hello@reyaloestate.com"><FaEnvelope className="text-gold-light" aria-hidden="true" />hello@reyaloestate.com</a>
             <a className="mt-2 rounded-full border border-gold-light/50 px-4 py-2.5 text-[10px] font-semibold text-gold-light transition hover:bg-gold-light hover:text-deep" href="/contact">Contact the Reyalo team</a>
           </div>
-        </div>
+        </Reveal>
         <div className="relative mx-auto flex max-w-7xl flex-col justify-between gap-3 border-t border-white/10 py-5 text-[9px] text-white/50 sm:flex-row sm:items-center">
           <span>(c) 2026 Reyalo Estate. Made with care, right here.</span>
           <div className="flex gap-5"><a href="/privacy-policy">Privacy</a><a href="/terms-and-conditions">Terms</a><span>Uttar Pradesh, India</span></div>
         </div>
       </footer>
 
-      {selected && (
+      <AnimatePresence>{selected && (
         <ModalShell onClose={() => setSelected(null)} wide>
           <div className="grid md:grid-cols-2">
             <div className="min-h-56 bg-cover bg-center md:min-h-[470px]" style={{ backgroundImage: `url(${selected.image})` }} />
@@ -674,23 +683,24 @@ export default function Home() {
                 <span className="flex items-center gap-1.5"><Ruler size={15} />{selected.area}</span>
               </div>
               <div className="mt-6 flex flex-wrap gap-2">
-                <a className={`${greenButton} flex-1`} href="tel:+919876543210">Call now <ArrowRight size={15} /></a>
-                <a className={`${pillButton} border border-stone-200 px-4 py-3 text-xs text-forest hover:bg-emerald-50 hover:shadow-glow`} href="https://wa.me/919876543210?text=Hi%2C%20I%27m%20interested%20in%20a%20Reyalo%20Estate%20property" target="_blank" rel="noreferrer">WhatsApp</a>
+                <a className={`${greenButton} flex-1`} href={COMPANY_CALL_LINK}>Call now <ArrowRight size={15} /></a>
+                <a className={`${pillButton} border border-stone-200 px-4 py-3 text-xs text-forest hover:bg-emerald-50 hover:shadow-glow`} href={propertyWhatsappLink({ title: selected.title, ref: selected.ref || (selected.id.startsWith("RE-") ? selected.id : undefined), listingType: selected.listingType || (selected.priceLabel.includes("/ mo") ? "rent" : "sell"), type: selected.type, location: selected.location, city: selected.city, priceLabel: selected.priceLabel, size: selected.area, beds: selected.beds, baths: selected.baths, amenities: selected.amenities, description: selected.description })} target="_blank" rel="noreferrer">WhatsApp</a>
+                {/^[a-f0-9]{24}$/i.test(selected.id) && <a className={`${pillButton} border border-stone-200 px-4 py-3 text-xs text-forest hover:bg-emerald-50 hover:shadow-glow`} href={`/property/${selected.id}`}>Full details</a>}
                 <button className={`${pillButton} border border-stone-200 px-4 py-3 text-xs text-forest hover:bg-emerald-50 hover:shadow-glow`} onClick={() => { setVisitListing(selected); setVisitSubmitted(false); }}>Schedule a visit</button>
               </div>
             </div>
           </div>
         </ModalShell>
-      )}
+      )}</AnimatePresence>
 
-      {formOpen && (
+      <AnimatePresence>{formOpen && (
         <ModalShell onClose={() => setFormOpen(false)}>
           <div className="p-6 pt-14 sm:p-9 sm:pt-14">
             {submitted ? (
               <div className="py-5">
                 <span className="mb-6 grid h-12 w-12 place-items-center rounded-full bg-emerald-100 text-forest"><Check size={23} /></span>
                 <Eyebrow>Thank you</Eyebrow>
-                <h2 className="mt-4 font-serif text-4xl text-forest">Weâ€™ll take it<br /><em>from here.</em></h2>
+                <h2 className="mt-4 font-serif text-4xl text-forest">We’ll take it<br /><em>from here.</em></h2>
                 <p className="mt-4 text-xs leading-6 text-muted">Your property has been submitted for review. Our team will contact you after checking the details.</p>
                 {submissionReference && <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-xs font-semibold text-forest">Reference: {submissionReference}</p>}
                 <button className={`${greenButton} mt-6`} onClick={() => setFormOpen(false)}>Back to Reyalo <ArrowRight size={15} /></button>
@@ -708,30 +718,30 @@ export default function Home() {
                   </div>
                   <Field label="Area or locality"><input className={inputStyle} name="locality" required placeholder="e.g. Assi, Varanasi" /></Field>
                   <div className="grid grid-cols-2 gap-3">
-                    <Field label="Expected price (â‚¹)"><input className={inputStyle} name="expectedPrice" required type="number" min="1" placeholder="e.g. 8500000" /></Field>
+                    <Field label="Expected price (₹)"><input className={inputStyle} name="expectedPrice" required type="number" min="1" placeholder="e.g. 8500000" /></Field>
                     <Field label="Property size"><input className={inputStyle} name="size" required placeholder="e.g. 1,500 sq ft" /></Field>
                   </div>
                   <Field label="Photos (optional)"><input className={`${inputStyle} file:mr-2 file:rounded-full file:border-0 file:bg-emerald-50 file:px-3 file:py-1 file:text-[10px] file:font-semibold file:text-forest`} name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple /></Field>
                   <Field label="Your name"><input className={inputStyle} name="ownerName" required placeholder="Name" /></Field>
                   <Field label="Mobile number"><input className={inputStyle} name="ownerPhone" required type="tel" pattern="[0-9+() -]{10,}" placeholder="+91 98765 43210" /></Field>
                   {formError && <p className="rounded-xl bg-rose-50 p-3 text-xs text-rose-700">{formError}</p>}
-                  <button className={`${greenButton} w-full disabled:cursor-wait disabled:opacity-60`} disabled={formBusy} type="submit">{formBusy ? "Sendingâ€¦" : "Continue"} <ArrowRight size={15} /></button>
+                  <button className={`${greenButton} w-full disabled:cursor-wait disabled:opacity-60`} disabled={formBusy} type="submit">{formBusy ? "Sending…" : "Continue"} <ArrowRight size={15} /></button>
                   <small className="block text-center text-[8px] text-muted">By continuing, you agree to be contacted by our Reyalo team.</small>
                 </form>
               </>
             )}
           </div>
         </ModalShell>
-      )}
+      )}</AnimatePresence>
 
-      {visitListing && (
+      <AnimatePresence>{visitListing && (
         <ModalShell onClose={() => setVisitListing(null)}>
           <div className="p-6 pt-14 sm:p-9 sm:pt-14">
             {visitSubmitted ? (
               <div className="py-5">
                 <span className="mb-6 grid h-12 w-12 place-items-center rounded-full bg-emerald-100 text-forest"><Check size={23} /></span>
                 <Eyebrow>Request noted</Eyebrow>
-                <h2 className="mt-4 font-serif text-4xl leading-tight text-forest">Letâ€™s find a<br /><em>time that works.</em></h2>
+                <h2 className="mt-4 font-serif text-4xl leading-tight text-forest">Let’s find a<br /><em>time that works.</em></h2>
                 <p className="mt-4 text-xs leading-6 text-muted">Our local team will confirm the preferred time with you.</p>
                 {visitReference && <p className="mt-3 rounded-xl bg-emerald-50 p-3 text-xs font-semibold text-forest">Request reference: {visitReference}</p>}
                 <button className={`${greenButton} mt-6`} onClick={() => setVisitListing(null)}>Done <ArrowRight size={15} /></button>
@@ -740,7 +750,7 @@ export default function Home() {
               <>
                 <Eyebrow>Come see it for yourself</Eyebrow>
                 <h2 className="mt-4 font-serif text-4xl text-forest">Plan a visit.</h2>
-                <p className="mb-5 mt-2 text-xs text-muted">{visitListing.title} Â· {visitListing.location}, {visitListing.city}</p>
+                <p className="mb-5 mt-2 text-xs text-muted">{visitListing.title} · {visitListing.location}, {visitListing.city}</p>
                 <form className="space-y-3" onSubmit={submitVisitRequest}>
                   <Field label="Your name"><input className={inputStyle} name="name" required placeholder="Name" /></Field>
                   <Field label="Mobile number"><input className={inputStyle} name="phone" required type="tel" pattern="[0-9+() -]{10,}" placeholder="+91 98765 43210" /></Field>
@@ -749,14 +759,15 @@ export default function Home() {
                     <Field label="Preferred time"><select className={inputStyle} name="preferredTime" required defaultValue=""><option value="" disabled>Choose time</option><option>Morning</option><option>Afternoon</option><option>Evening</option></select></Field>
                   </div>
                   {visitError && <p className="rounded-xl bg-rose-50 p-3 text-xs text-rose-700">{visitError}</p>}
-                  <button className={`${greenButton} w-full disabled:cursor-wait disabled:opacity-60`} disabled={visitBusy} type="submit">{visitBusy ? "Sendingâ€¦" : "Request a visit"} <ArrowRight size={15} /></button>
+                  <button className={`${greenButton} w-full disabled:cursor-wait disabled:opacity-60`} disabled={visitBusy} type="submit">{visitBusy ? "Sending…" : "Request a visit"} <ArrowRight size={15} /></button>
                   <small className="block text-center text-[8px] text-muted">Our local team will confirm availability with you.</small>
                 </form>
               </>
             )}
           </div>
         </ModalShell>
-      )}
+      )}</AnimatePresence>
+      <MobileTabBar onSell={() => setFormOpen(true)} storyHref="#about" />
       <FloatingContact />
     </main>
   );
