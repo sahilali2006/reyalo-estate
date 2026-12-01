@@ -24,6 +24,7 @@ import { MediaPicker } from "@/components/MediaPicker";
 import { COMPANY_CALL_LINK, propertyWhatsappLink } from "@/lib/contact";
 import { MobileTabBar } from "@/components/MobileTabBar";
 import { SocialLinks } from "@/components/SocialLinks";
+import { useSiteContent } from "@/components/SiteContentProvider";
 import { AnimatePresence, motion } from "framer-motion";
 import { ParallaxBackground, Reveal, Stagger, StaggerItem, fadeUp } from "@/components/motion";
 
@@ -179,10 +180,10 @@ const pillButton =
   "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2";
 const greenButton = `${pillButton} bg-forest px-5 py-3 text-xs text-white shadow-glow hover:bg-emerald-800 hover:shadow-card`;
 
-function Brand() {
+function Brand({ name = "Reyalo Estate", logo = "/logo.webp" }: { name?: string; logo?: string }) {
   return (
-    <a className="flex shrink-0 items-center rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-light" href="#home" aria-label="Reyalo Estate home">
-      <img className="h-[68px] w-[78px] object-contain md:h-[84px] md:w-[96px]" src="/logo.webp" alt="Reyalo Estate" />
+    <a className="flex shrink-0 items-center rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-light" href="#home" aria-label={`${name} home`}>
+      <img className="h-[68px] w-[78px] object-contain md:h-[84px] md:w-[96px]" src={logo} alt={name} />
     </a>
   );
 }
@@ -304,6 +305,7 @@ function ModalShell({
 }
 
 export default function Home() {
+  const content = useSiteContent();
   const { lang } = useLanguage();
   const [propertyListings, setPropertyListings] = useState(sampleListings);
   const [purpose, setPurpose] = useState("Buy");
@@ -432,17 +434,17 @@ export default function Home() {
   return (
     <main className="overflow-hidden bg-paper font-body text-ink">
       <div className="flex min-h-9 items-center justify-between gap-4 bg-deep px-[5%] text-[10px] tracking-wide text-white/80 md:px-[7%]">
-        <span>Thoughtful property advice, right here in Uttar Pradesh</span>
+        <span>{content.topBarText}</span>
         <span className="hidden items-center gap-2 sm:flex">
           Have a question?
-          <a className="inline-flex items-center gap-1.5 text-gold-light" href="tel:+918299312391">
-            <FaPhoneAlt aria-hidden="true" /> +91 82993 12391
+          <a className="inline-flex items-center gap-1.5 text-gold-light" href={`tel:${content.contactPhone}`}>
+            <FaPhoneAlt aria-hidden="true" /> {content.contactPhone}
           </a>
         </span>
       </div>
 
       <header className="sticky top-0 z-40 flex h-[82px] items-center justify-between border-b border-gold-light/20 bg-[linear-gradient(110deg,#0b1711_0%,#176344_52%,#0b1711_100%)] px-[5%] text-white shadow-[0_16px_36px_-24px_rgba(0,0,0,.9)] md:h-[96px] md:px-[7%]">
-        <Brand />
+        <Brand name={content.brandName} logo={content.logoUrl} />
         <nav className="hidden items-center gap-7 md:flex">
           <a className="text-sm text-white/90 transition hover:text-gold-light" href="/buy">Buy</a>
           <a className="text-sm text-white/90 transition hover:text-gold-light" href="/rent">Rent</a>
@@ -450,8 +452,8 @@ export default function Home() {
           <a className="text-sm text-white/90 transition hover:text-gold-light" href="#about">Our story</a>
         </nav>
         <div className="flex items-center gap-5">
-          <a className="hidden items-center gap-2 text-xs font-semibold text-white lg:inline-flex" href="tel:+918299312391">
-            <FaPhoneAlt className="text-gold-light" aria-hidden="true" /> +91 82993 12391
+          <a className="hidden items-center gap-2 text-xs font-semibold text-white lg:inline-flex" href={`tel:${content.contactPhone}`}>
+            <FaPhoneAlt className="text-gold-light" aria-hidden="true" /> {content.contactPhone}
           </a>
           <button className={`${pillButton} bg-gradient-to-r from-gold-light to-gold px-4 py-2.5 text-xs text-deep shadow-glow hover:brightness-110 sm:px-5 sm:py-3`} onClick={() => setFormOpen(true)}>
             List your property <ArrowRight size={15} />
@@ -461,17 +463,16 @@ export default function Home() {
 
       <section className="relative isolate min-h-[610px] overflow-hidden bg-deep text-white" id="home">
         <SiteControls className="absolute right-[5%] top-5 z-20 md:right-[7%]" />
-        <ParallaxBackground image="/images/hero.webp" />
+        <ParallaxBackground image={content.heroImage} />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-deep/95 via-deep/70 to-deep/15" />
         <div className="mx-auto w-[90%] max-w-6xl pb-28 pt-20 md:pb-24 md:pt-24">
           <Stagger immediate stagger={0.14} delay={0.15} className="max-w-3xl">
-            <StaggerItem><Eyebrow light>A more personal way to find home</Eyebrow></StaggerItem>
+            <StaggerItem><Eyebrow light>{content.heroEyebrow}</Eyebrow></StaggerItem>
             <motion.h1 variants={fadeUp} className="mt-6 font-serif text-5xl font-medium leading-[1.08] tracking-tight sm:text-6xl lg:text-7xl">
-              Find a place<br />that feels like <em className="text-gold-light">yours.</em>
+              {content.heroLead}<br /><em className="text-gold-light">{content.heroAccent}</em>
             </motion.h1>
             <motion.p variants={fadeUp} className="mt-5 max-w-xl text-sm leading-7 text-white/80">
-              Good homes. Good people. A little more local knowledge.
-              <br className="hidden sm:block" /> Let’s find the right place to begin.
+              {content.heroSummary}
             </motion.p>
 
             <motion.div variants={fadeUp} className="mt-8 max-w-3xl rounded-3xl border border-white/50 bg-white p-3 text-ink shadow-[0_24px_75px_-28px_rgba(16,185,129,.55),0_30px_70px_-35px_rgba(218,190,111,.65)] sm:p-5">
@@ -592,7 +593,7 @@ export default function Home() {
       <section className="overflow-hidden bg-emerald-50/60" id="about">
         <div className="grid md:grid-cols-2">
           <Reveal x={-40} y={0} className="relative min-h-[340px] md:min-h-[520px]">
-            <img className="absolute inset-0 h-full w-full object-cover" src="/images/about-team.webp" alt="Sunlit home with a welcoming courtyard" />
+            <img className="absolute inset-0 h-full w-full object-cover" src={content.aboutImage} alt={`${content.brandName} team and story`} />
             <div className="absolute inset-0 bg-gradient-to-t from-deep/65 via-transparent to-transparent" />
             <div className="absolute bottom-6 left-[7%] right-[7%] flex flex-wrap items-center justify-between gap-3">
               <span className="rounded-full bg-deep/75 px-4 py-2 font-serif text-sm italic text-white backdrop-blur">A home is more than an address.</span>
@@ -600,10 +601,10 @@ export default function Home() {
             </div>
           </Reveal>
           <Reveal x={40} y={0} delay={0.12} className="flex flex-col justify-center px-[7%] py-14 md:px-[10%] md:py-20">
-            <Eyebrow>Our story</Eyebrow>
-            <h2 className="mt-4 font-serif text-4xl font-medium leading-tight text-forest sm:text-5xl">We know a house<br />is never <em>just a house.</em></h2>
-            <p className="mt-5 max-w-lg text-xs leading-6 text-muted">It’s Sunday mornings, a longer table, and the quiet relief of holding the first key of your own. We built Reyalo Estate because finding a home, plot, or rental in Uttar Pradesh shouldn’t mean chasing outdated listings or unverified promises.</p>
-            <p className="mt-3 max-w-lg text-xs leading-6 text-muted">As a local team working on the ground across Ghazipur, Varanasi, and Lucknow, we listen first, review every submission before it goes live, and stay beside you from the first call to the moment you walk in.</p>
+            <Eyebrow>{content.aboutEyebrow}</Eyebrow>
+            <h2 className="mt-4 font-serif text-4xl font-medium leading-tight text-forest sm:text-5xl">{content.aboutTitle}</h2>
+            <p className="mt-5 max-w-lg text-xs leading-6 text-muted">{content.aboutSummary}</p>
+            <p className="mt-3 max-w-lg text-xs leading-6 text-muted">{content.aboutSecondary}</p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <a className={greenButton} href="/about-us">Read our full story <ArrowRight size={15} /></a>
               <a className="inline-flex items-center gap-2 rounded-full border border-emerald-900/15 bg-white/80 px-5 py-3 text-xs font-semibold text-forest transition hover:bg-white hover:shadow-glow" href="/contact">Talk to our team <ArrowRight size={15} /></a>
@@ -676,9 +677,9 @@ export default function Home() {
 
       <section className="grid overflow-hidden bg-forest text-white md:grid-cols-2" id="sell">
         <Reveal x={-40} y={0} className="flex flex-col items-start justify-center px-[8%] py-14 md:px-[14%] md:py-16">
-          <Eyebrow light>For owners, too</Eyebrow>
-          <h2 className="mt-4 font-serif text-4xl font-medium leading-tight sm:text-5xl">Ready for your<br /><em className="text-gold-light">next chapter?</em></h2>
-          <p className="mt-4 max-w-sm text-xs leading-6 text-white/75">Tell us a little about your property. We’ll take it from there — no account, no long forms, no fuss.</p>
+          <Eyebrow light>{content.sellEyebrow}</Eyebrow>
+          <h2 className="mt-4 font-serif text-4xl font-medium leading-tight sm:text-5xl">{content.sellTitle}</h2>
+          <p className="mt-4 max-w-sm text-xs leading-6 text-white/75">{content.sellSummary}</p>
           <button className={`${pillButton} mt-6 bg-gradient-to-r from-gold-light to-[#c2a15d] px-5 py-3.5 text-xs font-bold text-deep shadow-glow hover:brightness-105`} onClick={() => { setFormOpen(true); setSubmitted(false); }}>
             Tell us about your property <ArrowRight size={16} />
           </button>
@@ -695,8 +696,8 @@ export default function Home() {
       <section className="bg-emerald-50/70 px-5 py-14 text-center md:py-16">
         <Reveal>
         <span className="font-serif text-6xl leading-none text-gold">“</span>
-        <blockquote className="mx-auto mt-1 max-w-2xl font-serif text-2xl leading-relaxed text-forest sm:text-3xl">The right place doesn’t just fit your life.<br className="hidden sm:block" /> It makes a little more room for it.</blockquote>
-        <p className="mt-5 text-[8px] font-semibold tracking-[.2em] text-muted">THE REYALO WAY · FIND. BUY. SELL. INVEST.</p>
+        <blockquote className="mx-auto mt-1 max-w-2xl font-serif text-2xl leading-relaxed text-forest sm:text-3xl">{content.quoteText}</blockquote>
+        <p className="mt-5 text-[8px] font-semibold tracking-[.2em] text-muted">{content.quoteAuthor}</p>
         </Reveal>
       </section>
 
@@ -704,9 +705,9 @@ export default function Home() {
         <div className="pointer-events-none absolute -right-24 -top-28 -z-10 h-80 w-80 rounded-full bg-emerald-400/10 blur-3xl" />
         <Reveal className="relative mx-auto grid max-w-7xl gap-10 pb-10 sm:grid-cols-2 lg:grid-cols-[1.25fr_.8fr_1.2fr_1.1fr]">
           <div>
-            <Brand />
-            <p className="mt-3 max-w-xs font-serif text-base italic leading-6 text-white/70">Find. Buy. Sell. Invest.<br />A little closer to home.</p>
-            <p className="mt-4 text-[9px] font-semibold uppercase tracking-[.16em] text-gold-light/80">Ghazipur | Varanasi | Lucknow</p>
+            <Brand name={content.brandName} logo={content.logoUrl} />
+            <p className="mt-3 max-w-xs font-serif text-base italic leading-6 text-white/70">{content.footerTagline}</p>
+            <p className="mt-4 text-[9px] font-semibold uppercase tracking-[.16em] text-gold-light/80">{content.footerCities}</p>
             <SocialLinks className="mt-5" />
           </div>
           <div className="flex flex-col items-start gap-3 text-xs text-white/70">
@@ -734,13 +735,13 @@ export default function Home() {
           </div>
           <div className="flex flex-col items-start gap-3 text-xs text-white/70">
             <strong className="mb-1 text-[10px] font-bold uppercase tracking-[.18em] text-gold-light">Contact our team</strong>
-            <a className="inline-flex items-center gap-2 font-display text-base font-semibold text-white hover:text-gold-light" href="tel:+918299312391"><FaPhoneAlt className="text-gold-light" aria-hidden="true" />+91 82993 12391</a>
-            <a className="inline-flex items-center gap-2 hover:text-white" href="mailto:hello@reyaloestate.com"><FaEnvelope className="text-gold-light" aria-hidden="true" />hello@reyaloestate.com</a>
+            <a className="inline-flex items-center gap-2 font-display text-base font-semibold text-white hover:text-gold-light" href={`tel:${content.contactPhone}`}><FaPhoneAlt className="text-gold-light" aria-hidden="true" />{content.contactPhone}</a>
+            <a className="inline-flex items-center gap-2 hover:text-white" href={`mailto:${content.contactEmail}`}><FaEnvelope className="text-gold-light" aria-hidden="true" />{content.contactEmail}</a>
             <a className="mt-2 rounded-full border border-gold-light/50 px-4 py-2.5 text-[10px] font-semibold text-gold-light transition hover:bg-gold-light hover:text-deep" href="/contact">Contact the Reyalo team</a>
           </div>
         </Reveal>
         <div className="relative mx-auto flex max-w-7xl flex-col justify-between gap-3 border-t border-white/10 py-5 text-[9px] text-white/50 sm:flex-row sm:items-center">
-          <span>(c) 2026 Reyalo Estate. Made with care, right here.</span>
+          <span>{content.copyrightText}</span>
           <div className="flex gap-5"><a href="/privacy-policy">Privacy</a><a href="/terms-and-conditions">Terms</a><span>Uttar Pradesh, India</span></div>
         </div>
       </footer>

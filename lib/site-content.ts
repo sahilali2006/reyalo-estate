@@ -24,9 +24,11 @@ export const defaultSiteContent = {
   footerTagline: "Find. Buy. Sell. Invest. A little closer to home.",
   footerCities: "Ghazipur | Varanasi | Lucknow",
   copyrightText: "(c) 2026 Reyalo Estate. Made with care, right here.",
-  contactPhone: process.env.CONTACT_PHONE || "+918299312391",
-  whatsappPhone: process.env.WHATSAPP_PHONE || "918299312391",
-  contactEmail: process.env.CONTACT_EMAIL || "hello@reyaloestate.com",
+  // These shared defaults are rendered on both server and client. Keep them
+  // environment independent to avoid different first-render HTML during hydration.
+  contactPhone: "+918299312391",
+  whatsappPhone: "918299312391",
+  contactEmail: "hello@reyaloestate.com",
 };
 
 export type SiteContentData = typeof defaultSiteContent;

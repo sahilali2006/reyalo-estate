@@ -43,7 +43,12 @@ const navItems: { id: Tab; label: string; icon: typeof LayoutDashboard }[] = [
 async function api(path: string, init: RequestInit = {}) {
   const response = await fetch(path, { ...init, headers: { ...(init.body && !(init.body instanceof FormData) ? { "Content-Type": "application/json" } : {}), ...init.headers }, cache: "no-store" });
   const body = await response.json();
-  if (!response.ok) throw new Error(body.error?.message || "The request could not be completed.");
+  if (!response.ok) {
+    const details = Array.isArray(body.error?.details)
+      ? body.error.details.map((issue: Item) => `${issue.path?.join(".") || "Field"}: ${issue.message}`).join("; ")
+      : "";
+    throw new Error(details || body.error?.message || "The request could not be completed.");
+  }
   return body.data;
 }
 
@@ -197,7 +202,7 @@ export default function AdminPage() {
           {!loading && tab === "visits" && <Visits items={data.items || []} employees={data.employees || []} busy={saving} onUpdate={(id, updates) => runAction(() => api(`/api/visits/${id}`, { method: "PATCH", body: JSON.stringify(updates) }), "Site visit updated.")}/>}
           {!loading && tab === "team" && <Team items={data.items || []} busy={saving} onCreate={(body) => runAction(() => api("/api/admin/users", { method: "POST", body: JSON.stringify(body) }), "Employee added.")} onToggle={(id, active) => runAction(() => api(`/api/admin/users/${id}`, { method: "PATCH", body: JSON.stringify({ active }) }), "Employee status updated.")}/>}
           {!loading && tab === "deals" && <Deals items={data.items || []} busy={saving} onCreate={(body) => runAction(() => api("/api/admin/deals", { method: "POST", body: JSON.stringify(body) }), "Deal recorded.")} onUpdate={(id, updates) => runAction(() => api(`/api/admin/deals/${id}`, { method: "PATCH", body: JSON.stringify(updates) }), "Deal updated.")}/>}
-          {!loading && tab === "content" && <ContentEditor content={data} busy={saving} onSave={(body) => runAction(() => api("/api/admin/content", { method: "PUT", body: JSON.stringify(body) }), "Website content saved.")}/>}
+          {!loading && tab === "content" && <ContentEditor content={data} busy={saving} onSave={(body) => runAction(() => api("/api/admin/content", { method: "PUT", body }), "Website content saved.")}/>}
         </div>
       </section>
     </div>
@@ -473,13 +478,39 @@ function Deals({ items, busy, onCreate, onUpdate }: { items: Item[]; busy: boole
   </Panel></>;
 }
 
-function ContentEditor({ content, busy, onSave }: { content: Item; busy: boolean; onSave: (body: Item) => void }) {
-  function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); onSave(Object.fromEntries(new FormData(event.currentTarget).entries())); }
-  return <Panel title="Public website content" hint="Changes publish immediately on the public homepage."><form className="grid max-w-3xl gap-4 sm:grid-cols-2" onSubmit={submit}>
-    <TextField label="Hero heading" name="heroLead" defaultValue={content.heroLead}/><TextField label="Hero emphasis" name="heroAccent" defaultValue={content.heroAccent}/>
-    <label className="space-y-1.5 text-[10px] font-semibold text-slate-600 sm:col-span-2"><span>Hero summary</span><textarea className="min-h-24 w-full rounded-xl border border-stone-200 bg-white p-3 text-xs font-normal outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" name="heroSummary" defaultValue={content.heroSummary}/></label>
-    <label className="space-y-1.5 text-[10px] font-semibold text-slate-600 sm:col-span-2"><span>About summary</span><textarea className="min-h-24 w-full rounded-xl border border-stone-200 bg-white p-3 text-xs font-normal outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" name="aboutSummary" defaultValue={content.aboutSummary}/></label>
-    <TextField label="Contact phone" name="contactPhone" defaultValue={content.contactPhone}/><TextField label="WhatsApp phone (country code, no +)" name="whatsappPhone" defaultValue={content.whatsappPhone}/><TextField label="Contact email" name="contactEmail" type="email" defaultValue={content.contactEmail}/>
-    <div className="sm:col-span-2"><button disabled={busy} className="inline-flex items-center gap-2 rounded-full bg-forest px-5 py-3 text-xs font-semibold text-white shadow-glow disabled:opacity-60">Save content <Check size={15}/></button></div>
-  </form></Panel>;
+function ContentEditor({ content, busy, onSave }: { content: Item; busy: boolean; onSave: (body: FormData) => void }) {
+  const [values, setValues] = useState<Item>({});
+  const [files, setFiles] = useState<Record<string, File | null>>({});
+  useEffect(() => setValues(content), [content]);
+  function change(event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) { setValues((current) => ({ ...current, [event.target.name]: event.target.value })); }
+  function imageField(label: string, name: string, fileName: string) {
+    const value = values[name] || "";
+    return <div className="space-y-2"><TextField label={`${label} image URL`} name={name} value={value} onChange={change} placeholder="/images/example.webp or https://…"/><div className="flex items-center gap-3"><label className="cursor-pointer rounded-full border border-stone-200 px-3 py-2 text-[10px] font-semibold text-forest hover:bg-emerald-50">Upload image<input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setFiles((current) => ({ ...current, [fileName]: event.target.files?.[0] || null }))}/></label><span className="truncate text-[10px] text-muted">{files[fileName]?.name || "JPG, PNG or WebP · max 5 MB"}</span></div>{value && <img src={value} alt={`${label} preview`} className="h-24 w-full rounded-xl border border-stone-200 object-cover"/>}</div>;
+  }
+  function textArea(label: string, name: string, rows = 3) { return <label className="block space-y-1.5 text-[10px] font-semibold text-slate-600"><span>{label}</span><textarea rows={rows} className="w-full rounded-xl border border-stone-200 bg-white p-3 text-xs font-normal outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100" name={name} value={values[name] ?? ""} onChange={change}/></label>; }
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const body = new FormData();
+    Object.entries(values).forEach(([key, value]) => { if (typeof value === "string") body.set(key, value); });
+    Object.entries(files).forEach(([key, value]) => { if (value) body.set(key, value); });
+    onSave(body);
+  }
+  return <div className="space-y-5">
+    <Panel title="Brand and homepage" hint="Edit the text and images shown across your public website."><form className="grid gap-5 sm:grid-cols-2" onSubmit={submit}>
+      <TextField label="Brand name" name="brandName" value={values.brandName || ""} onChange={change}/><TextField label="Top announcement bar" name="topBarText" value={values.topBarText || ""} onChange={change}/>
+      {imageField("Logo", "logoUrl", "logoFile")}{imageField("Homepage hero", "heroImage", "heroImageFile")}
+      <TextField label="Hero eyebrow" name="heroEyebrow" value={values.heroEyebrow || ""} onChange={change}/><TextField label="Hero heading" name="heroLead" value={values.heroLead || ""} onChange={change}/><TextField label="Hero emphasis" name="heroAccent" value={values.heroAccent || ""} onChange={change}/>
+      <div className="sm:col-span-2">{textArea("Hero summary", "heroSummary")}</div>
+      <TextField label="About eyebrow" name="aboutEyebrow" value={values.aboutEyebrow || ""} onChange={change}/><TextField label="About title" name="aboutTitle" value={values.aboutTitle || ""} onChange={change}/>
+      <div className="sm:col-span-2">{textArea("About summary", "aboutSummary")}{textArea("About second paragraph", "aboutSecondary")}</div>
+      {imageField("About section", "aboutImage", "aboutImageFile")}
+      <div className="space-y-4"><TextField label="Owner listing eyebrow" name="sellEyebrow" value={values.sellEyebrow || ""} onChange={change}/><TextField label="Owner listing title" name="sellTitle" value={values.sellTitle || ""} onChange={change}/>{textArea("Owner listing summary", "sellSummary")}</div>
+      <div className="space-y-4"><TextField label="Quote author / tagline" name="quoteAuthor" value={values.quoteAuthor || ""} onChange={change}/>{textArea("Homepage quote", "quoteText")}</div>
+      <div className="space-y-4"><TextField label="Footer tagline" name="footerTagline" value={values.footerTagline || ""} onChange={change}/><TextField label="Footer cities" name="footerCities" value={values.footerCities || ""} onChange={change}/></div>
+      <TextField label="Copyright text" name="copyrightText" value={values.copyrightText || ""} onChange={change}/>
+      <TextField label="Contact phone" name="contactPhone" value={values.contactPhone || ""} onChange={change}/><TextField label="WhatsApp phone (country code, no +)" name="whatsappPhone" value={values.whatsappPhone || ""} onChange={change}/><TextField label="Contact email" name="contactEmail" type="email" value={values.contactEmail || ""} onChange={change}/>
+      <div className="sm:col-span-2"><button disabled={busy} className="inline-flex items-center gap-2 rounded-full bg-forest px-5 py-3 text-xs font-semibold text-white shadow-glow disabled:opacity-60">Save and publish <Check size={15}/></button></div>
+    </form></Panel>
+    <Panel title="What this controls" hint="Property listings, team, enquiries, site visits and deals are managed in their own sections."><p className="text-xs leading-6 text-muted">Uploaded site images are stored in your configured image hosting account. Image URLs can also point to files already in the public folder. Changes become visible when the public site refreshes its content.</p></Panel>
+  </div>;
 }

@@ -12,32 +12,33 @@ export const runtime = "nodejs";
 
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_ASSET_BYTES = 5 * 1024 * 1024;
+const optionalText = (max: number) => z.string().trim().max(max).optional();
 
 const contentSchema = z.object({
-  brandName: z.string().trim().min(2).max(60).optional(),
-  logoUrl: z.string().trim().min(1).max(500).optional(),
-  topBarText: z.string().trim().min(2).max(160).optional(),
-  heroEyebrow: z.string().trim().min(2).max(100).optional(),
+  brandName: optionalText(60),
+  logoUrl: optionalText(500),
+  topBarText: optionalText(160),
+  heroEyebrow: optionalText(100),
   heroLead: z.string().trim().min(2).max(90),
   heroAccent: z.string().trim().min(2).max(90),
   heroSummary: z.string().trim().min(10).max(400),
-  heroImage: z.string().trim().min(1).max(500).optional(),
-  aboutEyebrow: z.string().trim().min(2).max(80).optional(),
-  aboutTitle: z.string().trim().min(2).max(120).optional(),
+  heroImage: optionalText(500),
+  aboutEyebrow: optionalText(80),
+  aboutTitle: optionalText(120),
   aboutSummary: z.string().trim().min(10).max(800),
-  aboutSecondary: z.string().trim().max(800).optional(),
-  aboutImage: z.string().trim().min(1).max(500).optional(),
-  sellEyebrow: z.string().trim().min(2).max(80).optional(),
-  sellTitle: z.string().trim().min(2).max(120).optional(),
-  sellSummary: z.string().trim().max(500).optional(),
-  quoteText: z.string().trim().max(300).optional(),
-  quoteAuthor: z.string().trim().max(120).optional(),
-  footerTagline: z.string().trim().max(200).optional(),
-  footerCities: z.string().trim().max(120).optional(),
-  copyrightText: z.string().trim().max(160).optional(),
+  aboutSecondary: optionalText(800),
+  aboutImage: optionalText(500),
+  sellEyebrow: optionalText(80),
+  sellTitle: optionalText(120),
+  sellSummary: optionalText(500),
+  quoteText: optionalText(300),
+  quoteAuthor: optionalText(120),
+  footerTagline: optionalText(200),
+  footerCities: optionalText(120),
+  copyrightText: optionalText(160),
   contactPhone: z.string().trim().min(8).max(25),
   whatsappPhone: z.string().trim().min(8).max(25),
-  contactEmail: z.string().email().max(160),
+  contactEmail: z.string().trim().email().max(160),
 });
 
 export async function GET() {
@@ -46,7 +47,13 @@ export async function GET() {
   try {
     await connectToDatabase();
     const content = await SiteContent.findOne({ key: "main" }).select("-key").lean();
-    return json({ ...defaultSiteContent, ...(content || {}) });
+    const defaults = {
+      ...defaultSiteContent,
+      contactPhone: process.env.CONTACT_PHONE || defaultSiteContent.contactPhone,
+      whatsappPhone: process.env.WHATSAPP_PHONE || defaultSiteContent.whatsappPhone,
+      contactEmail: process.env.CONTACT_EMAIL || defaultSiteContent.contactEmail,
+    };
+    return json({ ...defaults, ...(content || {}) });
   } catch (error) {
     return handleApiError(error);
   }
