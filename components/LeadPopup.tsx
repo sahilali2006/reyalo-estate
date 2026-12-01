@@ -265,7 +265,7 @@ export function LeadPopup() {
                     />
                   </div>
 
-                  <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-stone-200 bg-stone-50/70 p-3 text-[11px] leading-5 text-muted">
+                  <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-stone-200 bg-stone-50 p-3 text-[11px] leading-5 text-muted">
                     <input
                       type="checkbox"
                       checked={consent}

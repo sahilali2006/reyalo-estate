@@ -28,9 +28,6 @@ export function useLanguage() {
   return useContext(LanguageContext);
 }
 
-const LANG_STORAGE_KEY = "reyalo-lang";
-const THEME_STORAGE_KEY = "reyalo-theme";
-
 const EN_TO_HI: Record<string, string> = {
   // Buy, Rent & Property Details extra
   "Explore rentals across Ghazipur, Varanasi and Lucknow. Filter by neighbourhood, type and monthly budget.":
@@ -432,24 +429,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
   const [theme, setThemeState] = useState<Theme>("light");
 
-  useEffect(() => {
-    try {
-      const savedLang = window.localStorage.getItem(LANG_STORAGE_KEY);
-      if (savedLang === "hi" || savedLang === "en") setLangState(savedLang);
-      const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
-      if (savedTheme === "dark" || savedTheme === "light") setThemeState(savedTheme);
-    } catch {
-      // ignore storage errors
-    }
-  }, []);
-
   const setLang = useCallback((next: Lang) => {
     setLangState(next);
-    try {
-      window.localStorage.setItem(LANG_STORAGE_KEY, next);
-    } catch {
-      // ignore storage errors
-    }
   }, []);
 
   const toggleLang = useCallback(() => {
@@ -458,11 +439,6 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
 
   const setTheme = useCallback((next: Theme) => {
     setThemeState(next);
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, next);
-    } catch {
-      // ignore storage errors
-    }
   }, []);
 
   const toggleTheme = useCallback(() => {
