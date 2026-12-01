@@ -18,9 +18,47 @@ export type PropertyContactInfo = {
   baths?: number;
   amenities?: string[];
   description?: string;
+  lang?: "en" | "hi";
 };
 
+function toHindiTerm(value: string): string {
+  return value
+    .replace(/\bVaranasi\b/g, "वाराणसी")
+    .replace(/\bLucknow\b/g, "लखनऊ")
+    .replace(/\bGhazipur\b/g, "गाज़ीपुर")
+    .replace(/\bHouse \/ Villa\b/g, "मकान / विला")
+    .replace(/\bFlat \/ Apartment\b/g, "फ़्लैट / अपार्टमेंट")
+    .replace(/\bPlot \/ Land\b/g, "प्लॉट / ज़मीन")
+    .replace(/\bCommercial space\b/g, "कमर्शियल स्पेस")
+    .replace(/\bsq\.?\s*ft\b/gi, "वर्ग फ़ीट")
+    .replace(/\/\s*mo\b/g, "/ माह")
+    .replace(/\bLakh\b/g, "लाख")
+    .replace(/\bCr\b/g, "करोड़");
+}
+
 export function propertyMessage(p: PropertyContactInfo): string {
+  const isHindi =
+    p.lang === "hi" ||
+    (!p.lang && typeof document !== "undefined" && document.documentElement.lang === "hi");
+
+  if (isHindi) {
+    const lines: string[] = ["नमस्ते रेयालो एस्टेट, मुझे इस प्रॉपर्टी में रुचि है:", "", `*${toHindiTerm(p.title)}*`];
+    if (p.ref) lines.push(`रेफ़रेंस: ${p.ref}`);
+    if (p.listingType) lines.push(`श्रेणी: ${p.listingType === "rent" ? "किराए के लिए" : "बिक्री के लिए"}`);
+    if (p.type) lines.push(`प्रकार: ${toHindiTerm(p.type)}`);
+    const place = [p.location, p.city].filter(Boolean).map((v) => toHindiTerm(String(v))).join(", ");
+    if (place) lines.push(`स्थान: ${place}`);
+    if (p.priceLabel) lines.push(`कीमत: ${toHindiTerm(p.priceLabel)}`);
+    if (p.size) lines.push(`आकार: ${toHindiTerm(p.size)}`);
+    const rooms = [p.beds ? `${p.beds} बेडरूम` : "", p.baths ? `${p.baths} बाथरूम` : ""].filter(Boolean).join(", ");
+    if (rooms) lines.push(`कमरे: ${rooms}`);
+    if (p.amenities?.length) lines.push(`सुविधाएँ: ${p.amenities.slice(0, 12).join(", ")}`);
+    const description = (p.description || "").replace(/\s+/g, " ").trim();
+    if (description) lines.push(`विवरण: ${description.length > 300 ? `${description.slice(0, 297)}...` : description}`);
+    lines.push("", "कृपया अधिक जानकारी साझा करें और विज़िट तय करने में मदद करें।");
+    return lines.join("\n");
+  }
+
   const lines: string[] = ["Hi Reyalo Estate, I'm interested in this property:", "", `*${p.title}*`];
   if (p.ref) lines.push(`Ref: ${p.ref}`);
   if (p.listingType) lines.push(`Listing: ${p.listingType === "rent" ? "For Rent" : "For Sale"}`);

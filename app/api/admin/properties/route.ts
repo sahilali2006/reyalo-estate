@@ -2,6 +2,7 @@ import { requireRole } from "@/lib/auth";
 import { writeAudit } from "@/lib/audit";
 import { connectToDatabase } from "@/lib/db";
 import { errorJson, handleApiError, json, readJson } from "@/lib/http";
+import { cleanupUploadedMedia, processPropertyMediaForm, type UploadedPropertyMedia } from "@/lib/property-media";
 import { referenceCode } from "@/lib/refs";
 import { checkSameOrigin } from "@/lib/security";
 import { Property } from "@/models/Property";
@@ -41,7 +42,34 @@ export async function POST(request: Request) {
   const access = await requireRole("admin");
   if (!access.user) return access.response;
   const { user } = access;
+  let uploaded: UploadedPropertyMedia = { images: [], videos: [] };
   try {
+    const contentType = request.headers.get("content-type") || "";
+    let rawPayload: Record<string, unknown>;
+
+    if (contentType.includes("multipart/form-data")) {
+      const form = await request.formData();
+      rawPayload = Object.fromEntries(form.entries());
+      const input = createSchema.safeParse(rawPayload);
+      if (!input.success) return errorJson("Complete all required property fields.", 400, input.error.issues);
+
+      const { error: mediaError, media } = await processPropertyMediaForm(form);
+      if (mediaError) return errorJson(mediaError, 400);
+      uploaded = media;
+
+      await connectToDatabase();
+      const property = await Property.create({
+        ...input.data,
+        images: uploaded.images,
+        videos: uploaded.videos,
+        status: "pending",
+        submittedBy: "admin",
+        referenceCode: referenceCode("RE"),
+      });
+      await writeAudit(user.id, "property.created", "Property", String(property._id), `Created ${property.referenceCode}`);
+      return json(property, 201);
+    }
+
     const input = createSchema.safeParse(await readJson(request));
     if (!input.success) return errorJson("Complete all required property fields.", 400, input.error.issues);
     await connectToDatabase();
@@ -54,6 +82,7 @@ export async function POST(request: Request) {
     await writeAudit(user.id, "property.created", "Property", String(property._id), `Created ${property.referenceCode}`);
     return json(property, 201);
   } catch (error) {
+    await cleanupUploadedMedia(uploaded);
     return handleApiError(error);
   }
 }

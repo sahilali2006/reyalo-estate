@@ -7,3 +7,98 @@
 @media (max-width: 767px) {
   body { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
 }
+
+/* Keep Hindi typography proportional so layout dimensions remain consistent */
+html[lang="hi"] {
+  font-size: 93.75%;
+}
+
+html[lang="hi"] h1,
+html[lang="hi"] h2,
+html[lang="hi"] h3 {
+  line-height: 1.24;
+}
+
+/* Dark mode theme overrides */
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark body,
+html.dark .bg-paper,
+html.dark .bg-\[\#f5f8f5\] {
+  background-color: #09110d;
+  color: #edf4ef;
+}
+
+html.dark .hover\:bg-stone-50\/70:hover {
+  background-color: rgba(22, 35, 28, 0.7);
+}
+
+html.dark .bg-white {
+  background-color: #111c16;
+}
+
+html.dark .bg-white\/95,
+html.dark .bg-white\/90,
+html.dark .bg-white\/80,
+html.dark .bg-white\/70 {
+  background-color: rgba(17, 28, 22, 0.9);
+}
+
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-50\/60,
+html.dark .bg-emerald-50\/70,
+html.dark [class*="bg-emerald-50"] {
+  background-color: #0f2419;
+}
+
+html.dark .bg-emerald-100 {
+  background-color: #163826;
+}
+
+html.dark .bg-stone-50,
+html.dark .bg-stone-100 {
+  background-color: #16231c;
+}
+
+html.dark .text-ink {
+  color: #edf4ef;
+}
+
+html.dark .text-forest,
+html.dark .text-emerald-700,
+html.dark .text-emerald-800 {
+  color: #6ee7b7;
+}
+
+html.dark .bg-forest .text-forest,
+html.dark .bg-emerald-100 .text-emerald-800,
+html.dark .bg-emerald-50 .text-forest {
+  color: #6ee7b7;
+}
+
+html.dark .bg-white.text-forest {
+  color: #176344;
+}
+
+html.dark .text-muted,
+html.dark .text-slate-600,
+html.dark .text-slate-500 {
+  color: #9cb2a5;
+}
+
+html.dark .border-stone-200,
+html.dark .border-stone-200\/80,
+html.dark .border-stone-200\/70,
+html.dark .border-stone-100 {
+  border-color: #1f3328;
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #0d1611;
+  color: #edf4ef;
+  border-color: #243b2e;
+}

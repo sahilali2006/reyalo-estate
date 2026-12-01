@@ -6,14 +6,21 @@ import {
   Bath,
   BedDouble,
   Check,
+  ChevronLeft,
+  ChevronRight,
+  Film,
   Heart,
+  Images,
   MapPin,
   Ruler,
   Search,
+  ShieldCheck,
   X,
 } from "lucide-react";
 import { FaEnvelope, FaPhoneAlt } from "react-icons/fa";
 import { FloatingContact } from "@/components/FloatingContact";
+import { SiteControls, useLanguage } from "@/components/LanguageProvider";
+import { MediaPicker } from "@/components/MediaPicker";
 import { COMPANY_CALL_LINK, propertyWhatsappLink } from "@/lib/contact";
 import { MobileTabBar } from "@/components/MobileTabBar";
 import { SocialLinks } from "@/components/SocialLinks";
@@ -34,6 +41,8 @@ type Listing = {
   listingType?: "sell" | "rent";
   tag: string;
   image: string;
+  images?: string[];
+  videos?: string[];
   ref?: string;
   description?: string;
   amenities?: string[];
@@ -159,6 +168,10 @@ function normalizeProperty(property: Record<string, any>): Listing {
     amenities: Array.isArray(property.amenities) ? property.amenities : undefined,
     tag: property.featured ? "Featured" : property.listingType === "rent" ? "For rent" : "Verified listing",
     image: property.images?.[0]?.url || sampleListings[0].image,
+    images: Array.isArray(property.images) && property.images.length
+      ? property.images.map((item: { url: string }) => item.url)
+      : [sampleListings[0].image],
+    videos: Array.isArray(property.videos) ? property.videos.map((item: { url: string }) => item.url) : [],
   };
 }
 
@@ -211,6 +224,12 @@ function PropertyCard({
         <span className="absolute left-4 top-4 rounded-full bg-white/95 px-3 py-1.5 text-[8px] font-bold uppercase tracking-[.1em] text-forest shadow-sm">
           {item.tag}
         </span>
+        {((item.images?.length || 0) > 1 || (item.videos?.length || 0) > 0) && (
+          <span className="absolute bottom-3 left-3 flex items-center gap-2 rounded-full bg-deep/75 px-2.5 py-1 text-[9px] font-semibold text-white backdrop-blur">
+            {(item.images?.length || 0) > 1 && <span className="inline-flex items-center gap-1"><Images size={11} />{item.images?.length}</span>}
+            {(item.videos?.length || 0) > 0 && <span className="inline-flex items-center gap-1"><Film size={11} />Video</span>}
+          </span>
+        )}
       </button>
       <button
         className={`absolute right-4 top-4 grid h-10 w-10 place-items-center rounded-full bg-white/95 shadow-sm transition hover:scale-105 hover:shadow-glow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${
@@ -285,6 +304,7 @@ function ModalShell({
 }
 
 export default function Home() {
+  const { lang } = useLanguage();
   const [propertyListings, setPropertyListings] = useState(sampleListings);
   const [purpose, setPurpose] = useState("Buy");
   const [city, setCity] = useState("All cities");
@@ -295,6 +315,7 @@ export default function Home() {
   const [sort, setSort] = useState("newest");
   const [saved, setSaved] = useState<string[]>([]);
   const [selected, setSelected] = useState<Listing | null>(null);
+  const [selectedMediaIndex, setSelectedMediaIndex] = useState(0);
   const [visitListing, setVisitListing] = useState<Listing | null>(null);
   const [visitSubmitted, setVisitSubmitted] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
@@ -302,6 +323,8 @@ export default function Home() {
   const [formError, setFormError] = useState("");
   const [formBusy, setFormBusy] = useState(false);
   const [submissionReference, setSubmissionReference] = useState("");
+  const [ownerPhotos, setOwnerPhotos] = useState<File[]>([]);
+  const [ownerVideos, setOwnerVideos] = useState<File[]>([]);
   const [visitError, setVisitError] = useState("");
   const [visitBusy, setVisitBusy] = useState(false);
   const [visitReference, setVisitReference] = useState("");
@@ -343,15 +366,26 @@ export default function Home() {
     [propertyListings, city, category, query, purpose, minPrice, maxPrice, sort],
   );
 
+  useEffect(() => {
+    setSelectedMediaIndex(0);
+  }, [selected]);
+
   async function submitOwnerListing(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError("");
     setFormBusy(true);
     try {
-      const response = await fetch("/api/properties", { method: "POST", body: new FormData(event.currentTarget) });
+      const formData = new FormData(event.currentTarget);
+      formData.delete("photos");
+      formData.delete("videos");
+      ownerPhotos.forEach((file) => formData.append("photos", file));
+      ownerVideos.forEach((file) => formData.append("videos", file));
+      const response = await fetch("/api/properties", { method: "POST", body: formData });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error?.message || "Could not send the property details.");
       setSubmissionReference(result.data.referenceCode);
+      setOwnerPhotos([]);
+      setOwnerVideos([]);
       setSubmitted(true);
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "Could not send the property details.");
@@ -426,6 +460,7 @@ export default function Home() {
       </header>
 
       <section className="relative isolate min-h-[610px] overflow-hidden bg-deep text-white" id="home">
+        <SiteControls className="absolute right-[5%] top-5 z-20 md:right-[7%]" />
         <ParallaxBackground image="/images/hero.webp" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-r from-deep/95 via-deep/70 to-deep/15" />
         <div className="mx-auto w-[90%] max-w-6xl pb-28 pt-20 md:pb-24 md:pt-24">
@@ -466,7 +501,7 @@ export default function Home() {
                 <label className="flex min-h-12 items-center gap-2 rounded-full border border-stone-200 px-4 text-gold focus-within:border-emerald-500">
                   <MapPin size={17} />
                   <select className="min-w-0 flex-1 bg-transparent text-xs text-ink outline-none" value={city} onChange={(event) => setCity(event.target.value)} aria-label="Choose a city">
-                    {cities.map((name) => <option key={name}>{name}</option>)}
+                    {cities.map((name) => <option key={name} value={name}>{name}</option>)}
                   </select>
                 </label>
                 <a className={`${greenButton} min-h-12 px-5`} href={purpose === "Rent" ? "/rent" : "/buy"}>
@@ -554,19 +589,62 @@ export default function Home() {
         </a>
       </section>
 
-      <section className="grid overflow-hidden bg-emerald-50/60 md:grid-cols-2" id="about">
-        <Reveal x={-40} y={0} className="relative min-h-[320px] md:min-h-[500px]">
-          <img className="absolute inset-0 h-full w-full object-cover" src="/images/about-team.webp" alt="Sunlit home with a welcoming courtyard" />
-          <span className="absolute bottom-6 left-[7%] rounded-full bg-deep/70 px-4 py-2 font-serif text-sm italic text-white backdrop-blur">A home is more than an address.</span>
-        </Reveal>
-        <Reveal x={40} y={0} delay={0.12} className="flex flex-col justify-center px-[8%] py-14 md:px-[12%] md:py-20">
-          <Eyebrow>A little about us</Eyebrow>
-          <h2 className="mt-4 font-serif text-4xl font-medium leading-tight text-forest sm:text-5xl">We know a house<br />is never <em>just a house.</em></h2>
-          <p className="mt-5 max-w-md text-xs leading-6 text-muted">It’s Sunday mornings, a longer table, the first key of your own. We’re a local team that believes finding a place should feel as good as living in it.</p>
-          <p className="mt-3 max-w-md text-xs leading-6 text-muted">So we listen first, share what we know, and stay close from the first conversation to the moment you walk in.</p>
-          <a className="mt-6 inline-flex w-fit items-center gap-2 rounded-full border border-emerald-900/15 px-5 py-3 text-[10px] font-semibold text-forest transition hover:bg-white hover:shadow-glow" href="#contact">Get to know Reyalo <ArrowRight size={16} /></a>
-          <p className="mt-7 font-serif text-sm italic text-muted">Your neighbourhood property people <span className="ml-2 not-italic text-gold">✳</span></p>
-        </Reveal>
+      <section className="overflow-hidden bg-emerald-50/60" id="about">
+        <div className="grid md:grid-cols-2">
+          <Reveal x={-40} y={0} className="relative min-h-[340px] md:min-h-[520px]">
+            <img className="absolute inset-0 h-full w-full object-cover" src="/images/about-team.webp" alt="Sunlit home with a welcoming courtyard" />
+            <div className="absolute inset-0 bg-gradient-to-t from-deep/65 via-transparent to-transparent" />
+            <div className="absolute bottom-6 left-[7%] right-[7%] flex flex-wrap items-center justify-between gap-3">
+              <span className="rounded-full bg-deep/75 px-4 py-2 font-serif text-sm italic text-white backdrop-blur">A home is more than an address.</span>
+              <span className="rounded-full bg-white/90 px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[.14em] text-forest shadow-sm">Ghazipur · Varanasi · Lucknow</span>
+            </div>
+          </Reveal>
+          <Reveal x={40} y={0} delay={0.12} className="flex flex-col justify-center px-[7%] py-14 md:px-[10%] md:py-20">
+            <Eyebrow>Our story</Eyebrow>
+            <h2 className="mt-4 font-serif text-4xl font-medium leading-tight text-forest sm:text-5xl">We know a house<br />is never <em>just a house.</em></h2>
+            <p className="mt-5 max-w-lg text-xs leading-6 text-muted">It’s Sunday mornings, a longer table, and the quiet relief of holding the first key of your own. We built Reyalo Estate because finding a home, plot, or rental in Uttar Pradesh shouldn’t mean chasing outdated listings or unverified promises.</p>
+            <p className="mt-3 max-w-lg text-xs leading-6 text-muted">As a local team working on the ground across Ghazipur, Varanasi, and Lucknow, we listen first, review every submission before it goes live, and stay beside you from the first call to the moment you walk in.</p>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <a className={greenButton} href="/about-us">Read our full story <ArrowRight size={15} /></a>
+              <a className="inline-flex items-center gap-2 rounded-full border border-emerald-900/15 bg-white/80 px-5 py-3 text-xs font-semibold text-forest transition hover:bg-white hover:shadow-glow" href="/contact">Talk to our team <ArrowRight size={15} /></a>
+            </div>
+            <p className="mt-7 font-serif text-sm italic text-muted">Your neighbourhood property people <span className="ml-2 not-italic text-gold">✳</span></p>
+          </Reveal>
+        </div>
+
+        <div className="border-t border-emerald-900/10 bg-white/70 px-[5%] py-10 md:px-[7%] md:py-12">
+          <div className="mx-auto grid max-w-7xl gap-4 md:grid-cols-3">
+            {[
+              {
+                Icon: ShieldCheck,
+                label: "01 / TRUSTED REVIEW",
+                title: "Every listing checked",
+                body: "Owner submissions are reviewed by our team before appearing in public search, keeping details clear and reliable.",
+              },
+              {
+                Icon: Film,
+                label: "02 / CLEAR PREVIEWS",
+                title: "Multi-photo & video tours",
+                body: "Browse multiple photos and walkthrough videos so you get a real feel for the space before booking a site visit.",
+              },
+              {
+                Icon: MapPin,
+                label: "03 / LOCAL GUIDANCE",
+                title: "On-ground in 3 cities",
+                body: "Dedicated local support across Ghazipur, Varanasi, and Lucknow—from shortlisted visits to final discussions.",
+              },
+            ].map(({ Icon, label, title, body }) => (
+              <div key={label} className="rounded-3xl border border-stone-200/80 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-card">
+                <div className="flex items-center justify-between">
+                  <span className="text-[9px] font-bold uppercase tracking-[.16em] text-emerald-700">{label}</span>
+                  <span className="grid h-9 w-9 place-items-center rounded-full bg-emerald-50 text-forest"><Icon size={17} /></span>
+                </div>
+                <h3 className="mt-3 font-serif text-xl font-semibold text-forest">{title}</h3>
+                <p className="mt-2 text-xs leading-6 text-muted">{body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
       </section>
 
       <section className="px-[5%] py-16 md:px-[7%] md:py-24">
@@ -667,10 +745,29 @@ export default function Home() {
         </div>
       </footer>
 
-      <AnimatePresence>{selected && (
+      <AnimatePresence>{selected && (() => {
+        const mediaItems = [
+          ...(selected.images?.length ? selected.images : [selected.image]).map((url) => ({ type: "image" as const, url })),
+          ...(selected.videos || []).map((url) => ({ type: "video" as const, url })),
+        ];
+        const current = mediaItems[selectedMediaIndex] || mediaItems[0];
+        return (
         <ModalShell onClose={() => setSelected(null)} wide>
           <div className="grid md:grid-cols-2">
-            <div className="min-h-56 bg-cover bg-center md:min-h-[470px]" style={{ backgroundImage: `url(${selected.image})` }} />
+            <div className="relative min-h-64 overflow-hidden bg-deep md:min-h-[470px]">
+              {current.type === "video" ? (
+                <video key={current.url} src={current.url} controls playsInline className="h-full w-full object-contain" />
+              ) : (
+                <img src={current.url} alt={selected.title} className="h-full w-full object-cover" />
+              )}
+              {mediaItems.length > 1 && (
+                <>
+                  <button type="button" aria-label="Previous media" className="absolute left-3 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-forest shadow-sm transition hover:bg-white" onClick={() => setSelectedMediaIndex((selectedMediaIndex - 1 + mediaItems.length) % mediaItems.length)}><ChevronLeft size={18} /></button>
+                  <button type="button" aria-label="Next media" className="absolute right-3 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-forest shadow-sm transition hover:bg-white" onClick={() => setSelectedMediaIndex((selectedMediaIndex + 1) % mediaItems.length)}><ChevronRight size={18} /></button>
+                  <span className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-deep/75 px-2.5 py-1 text-[10px] text-white backdrop-blur">{selectedMediaIndex + 1} / {mediaItems.length}</span>
+                </>
+              )}
+            </div>
             <div className="p-6 pt-16 sm:p-9 sm:pt-16">
               <span className="inline-flex rounded-full bg-emerald-50 px-3 py-1.5 text-[8px] font-bold uppercase tracking-[.12em] text-forest">{selected.tag}</span>
               <p className="mt-5 font-display text-xl font-bold text-forest">{selected.priceLabel}</p>
@@ -684,14 +781,15 @@ export default function Home() {
               </div>
               <div className="mt-6 flex flex-wrap gap-2">
                 <a className={`${greenButton} flex-1`} href={COMPANY_CALL_LINK}>Call now <ArrowRight size={15} /></a>
-                <a className={`${pillButton} border border-stone-200 px-4 py-3 text-xs text-forest hover:bg-emerald-50 hover:shadow-glow`} href={propertyWhatsappLink({ title: selected.title, ref: selected.ref || (selected.id.startsWith("RE-") ? selected.id : undefined), listingType: selected.listingType || (selected.priceLabel.includes("/ mo") ? "rent" : "sell"), type: selected.type, location: selected.location, city: selected.city, priceLabel: selected.priceLabel, size: selected.area, beds: selected.beds, baths: selected.baths, amenities: selected.amenities, description: selected.description })} target="_blank" rel="noreferrer">WhatsApp</a>
+                <a className={`${pillButton} border border-stone-200 px-4 py-3 text-xs text-forest hover:bg-emerald-50 hover:shadow-glow`} href={propertyWhatsappLink({ title: selected.title, ref: selected.ref || (selected.id.startsWith("RE-") ? selected.id : undefined), listingType: selected.listingType || (selected.priceLabel.includes("/ mo") ? "rent" : "sell"), type: selected.type, location: selected.location, city: selected.city, priceLabel: selected.priceLabel, size: selected.area, beds: selected.beds, baths: selected.baths, amenities: selected.amenities, description: selected.description, lang })} target="_blank" rel="noreferrer">WhatsApp</a>
                 {/^[a-f0-9]{24}$/i.test(selected.id) && <a className={`${pillButton} border border-stone-200 px-4 py-3 text-xs text-forest hover:bg-emerald-50 hover:shadow-glow`} href={`/property/${selected.id}`}>Full details</a>}
                 <button className={`${pillButton} border border-stone-200 px-4 py-3 text-xs text-forest hover:bg-emerald-50 hover:shadow-glow`} onClick={() => { setVisitListing(selected); setVisitSubmitted(false); }}>Schedule a visit</button>
               </div>
             </div>
           </div>
         </ModalShell>
-      )}</AnimatePresence>
+        );
+      })()}</AnimatePresence>
 
       <AnimatePresence>{formOpen && (
         <ModalShell onClose={() => setFormOpen(false)}>
@@ -713,15 +811,22 @@ export default function Home() {
                 <form className="space-y-3" onSubmit={submitOwnerListing}>
                   <Field label="What would you like to do?"><select className={inputStyle} name="listingType" required defaultValue=""><option value="" disabled>Select one</option><option value="sell">Sell my property</option><option value="rent">Rent my property</option></select></Field>
                   <div className="grid grid-cols-2 gap-3">
-                    <Field label="Property type"><select className={inputStyle} name="propertyType" required defaultValue=""><option value="" disabled>Choose type</option><option>House / Villa</option><option>Flat / Apartment</option><option>Plot / Land</option><option>Commercial space</option></select></Field>
-                    <Field label="City"><select className={inputStyle} name="city" required defaultValue=""><option value="" disabled>Choose city</option>{cities.slice(1).map((name) => <option key={name}>{name}</option>)}</select></Field>
+                    <Field label="Property type"><select className={inputStyle} name="propertyType" required defaultValue=""><option value="" disabled>Choose type</option><option value="House / Villa">House / Villa</option><option value="Flat / Apartment">Flat / Apartment</option><option value="Plot / Land">Plot / Land</option><option value="Commercial space">Commercial space</option></select></Field>
+                    <Field label="City"><select className={inputStyle} name="city" required defaultValue=""><option value="" disabled>Choose city</option>{cities.slice(1).map((name) => <option key={name} value={name}>{name}</option>)}</select></Field>
                   </div>
                   <Field label="Area or locality"><input className={inputStyle} name="locality" required placeholder="e.g. Assi, Varanasi" /></Field>
                   <div className="grid grid-cols-2 gap-3">
                     <Field label="Expected price (₹)"><input className={inputStyle} name="expectedPrice" required type="number" min="1" placeholder="e.g. 8500000" /></Field>
                     <Field label="Property size"><input className={inputStyle} name="size" required placeholder="e.g. 1,500 sq ft" /></Field>
                   </div>
-                  <Field label="Photos (optional)"><input className={`${inputStyle} file:mr-2 file:rounded-full file:border-0 file:bg-emerald-50 file:px-3 file:py-1 file:text-[10px] file:font-semibold file:text-forest`} name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple /></Field>
+                  <Field label="Photos & videos (optional)">
+                    <MediaPicker
+                      photos={ownerPhotos}
+                      videos={ownerVideos}
+                      onPhotosChange={setOwnerPhotos}
+                      onVideosChange={setOwnerVideos}
+                    />
+                  </Field>
                   <Field label="Your name"><input className={inputStyle} name="ownerName" required placeholder="Name" /></Field>
                   <Field label="Mobile number"><input className={inputStyle} name="ownerPhone" required type="tel" pattern="[0-9+() -]{10,}" placeholder="+91 98765 43210" /></Field>
                   {formError && <p className="rounded-xl bg-rose-50 p-3 text-xs text-rose-700">{formError}</p>}
@@ -756,7 +861,7 @@ export default function Home() {
                   <Field label="Mobile number"><input className={inputStyle} name="phone" required type="tel" pattern="[0-9+() -]{10,}" placeholder="+91 98765 43210" /></Field>
                   <div className="grid grid-cols-2 gap-3">
                     <Field label="Preferred date"><input className={inputStyle} name="preferredDate" required type="date" min={new Date().toISOString().slice(0, 10)} /></Field>
-                    <Field label="Preferred time"><select className={inputStyle} name="preferredTime" required defaultValue=""><option value="" disabled>Choose time</option><option>Morning</option><option>Afternoon</option><option>Evening</option></select></Field>
+                    <Field label="Preferred time"><select className={inputStyle} name="preferredTime" required defaultValue=""><option value="" disabled>Choose time</option><option value="Morning">Morning</option><option value="Afternoon">Afternoon</option><option value="Evening">Evening</option></select></Field>
                   </div>
                   {visitError && <p className="rounded-xl bg-rose-50 p-3 text-xs text-rose-700">{visitError}</p>}
                   <button className={`${greenButton} w-full disabled:cursor-wait disabled:opacity-60`} disabled={visitBusy} type="submit">{visitBusy ? "Sending…" : "Request a visit"} <ArrowRight size={15} /></button>

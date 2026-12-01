@@ -13,6 +13,7 @@ export type PropertyRecord = {
   description?: string;
   amenities?: string[];
   images?: { url: string }[];
+  videos?: { url: string }[];
   featured?: boolean;
   referenceCode?: string;
 };

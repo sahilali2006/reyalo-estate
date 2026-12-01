@@ -6,7 +6,12 @@ export function checkSameOrigin(request: Request) {
   const origin = request.headers.get("origin");
   if (!origin) return null;
   try {
-    if (new URL(origin).host !== new URL(request.url).host) {
+    const originHost = new URL(origin).host;
+    const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+    const headerHost = request.headers.get("host")?.trim();
+    const urlHost = new URL(request.url).host;
+    const allowedHosts = new Set([forwardedHost, headerHost, urlHost].filter(Boolean));
+    if (!allowedHosts.has(originHost)) {
       return errorJson("Cross-origin requests are not allowed.", 403);
     }
   } catch {

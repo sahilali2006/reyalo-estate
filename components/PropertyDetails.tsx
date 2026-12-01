@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Reveal, container, fadeUp } from "@/components/motion";
-import { ArrowLeft, ArrowRight, Bath, BedDouble, Check, ChevronLeft, ChevronRight, LoaderCircle, MapPin, Phone, Ruler, Share2, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bath, BedDouble, Check, ChevronLeft, ChevronRight, Film, LoaderCircle, MapPin, Phone, Play, Ruler, Share2, ShieldCheck } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { FloatingContact } from "@/components/FloatingContact";
+import { useLanguage } from "@/components/LanguageProvider";
 import { COMPANY_CALL_LINK, COMPANY_PHONE_LABEL, propertyWhatsappLink } from "@/lib/contact";
 import { demoProperties, type PropertyRecord } from "@/lib/demo-properties";
 import { formatPrice } from "@/lib/format-price";
@@ -31,6 +32,7 @@ function SimilarCard({ item }: { item: PropertyRecord }) {
 }
 
 export function PropertyDetails({ id }: { id: string }) {
+  const { lang } = useLanguage();
   const [property, setProperty] = useState<PropertyRecord | null>(null);
   const [state, setState] = useState<LoadState>("loading");
   const [similar, setSimilar] = useState<PropertyRecord[]>([]);
@@ -79,7 +81,13 @@ export function PropertyDetails({ id }: { id: string }) {
     return () => controller.abort();
   }, [property]);
 
-  const images = useMemo(() => (property?.images?.length ? property.images.map((image) => image.url) : [FALLBACK_IMAGE]), [property]);
+  const media = useMemo(() => {
+    const photoItems = (property?.images || []).map((image) => ({ type: "image" as const, url: image.url }));
+    const videoItems = (property?.videos || []).map((video) => ({ type: "video" as const, url: video.url }));
+    const combined = [...photoItems, ...videoItems];
+    return combined.length ? combined : [{ type: "image" as const, url: FALLBACK_IMAGE }];
+  }, [property]);
+  const currentMedia = media[active] || media[0];
   const rent = property?.listingType === "rent";
   const priceLabel = property ? formatPrice(property.expectedPrice, rent) : "";
   const backHref = rent ? "/rent" : "/buy";
@@ -89,7 +97,7 @@ export function PropertyDetails({ id }: { id: string }) {
   const contactInfo = property && {
     title: property.title, ref: property.referenceCode, listingType: property.listingType, type: property.propertyType,
     location: property.locality, city: property.city, priceLabel, size: property.size, beds: property.bedrooms, baths: property.bathrooms,
-    amenities: property.amenities, description: property.description,
+    amenities: property.amenities, description: property.description, lang,
   };
 
   async function copyLink() {
@@ -155,21 +163,49 @@ export function PropertyDetails({ id }: { id: string }) {
             <div className="min-w-0 space-y-6">
               <div>
                 <div className="relative aspect-[16/10] overflow-hidden rounded-3xl bg-emerald-50 shadow-card">
-                  <AnimatePresence mode="popLayout" initial={false}><motion.img key={images[active]} className="absolute inset-0 h-full w-full object-cover" initial={{ opacity: 0, scale: 1.07 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }} src={images[active]} alt={`${property.title} - photo ${active + 1}`} /></AnimatePresence>
+                  {currentMedia.type === "video" ? (
+                    <video
+                      key={currentMedia.url}
+                      src={currentMedia.url}
+                      controls
+                      playsInline
+                      className="h-full w-full bg-black object-contain"
+                    />
+                  ) : (
+                    <AnimatePresence mode="popLayout" initial={false}>
+                      <motion.img
+                        key={currentMedia.url}
+                        className="absolute inset-0 h-full w-full object-cover"
+                        initial={{ opacity: 0, scale: 1.07 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                        src={currentMedia.url}
+                        alt={`${property.title} - photo ${active + 1}`}
+                      />
+                    </AnimatePresence>
+                  )}
                   <span className="absolute left-4 top-4 rounded-full bg-white/95 px-3 py-1.5 text-[8px] font-bold uppercase tracking-[.1em] text-forest shadow-sm">{property.featured ? "Featured" : rent ? "For rent" : "For sale"}</span>
-                  {images.length > 1 && (
+                  {media.length > 1 && (
                     <>
-                      <button type="button" aria-label="Previous photo" className="absolute left-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-forest shadow-sm transition hover:bg-white" onClick={() => setActive((active - 1 + images.length) % images.length)}><ChevronLeft size={20} /></button>
-                      <button type="button" aria-label="Next photo" className="absolute right-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-forest shadow-sm transition hover:bg-white" onClick={() => setActive((active + 1) % images.length)}><ChevronRight size={20} /></button>
-                      <span className="absolute bottom-3 right-3 rounded-full bg-deep/70 px-3 py-1 text-[10px] text-white backdrop-blur">{active + 1} / {images.length}</span>
+                      <button type="button" aria-label="Previous media" className="absolute left-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-forest shadow-sm transition hover:bg-white" onClick={() => setActive((active - 1 + media.length) % media.length)}><ChevronLeft size={20} /></button>
+                      <button type="button" aria-label="Next media" className="absolute right-3 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-forest shadow-sm transition hover:bg-white" onClick={() => setActive((active + 1) % media.length)}><ChevronRight size={20} /></button>
+                      <span className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-deep/70 px-3 py-1 text-[10px] text-white backdrop-blur">{active + 1} / {media.length}</span>
                     </>
                   )}
                 </div>
-                {images.length > 1 && (
+                {media.length > 1 && (
                   <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-6">
-                    {images.map((src, index) => (
-                      <motion.button whileHover={{ scale: 1.06 }} whileTap={{ scale: 0.95 }} key={`${src}-${index}`} type="button" aria-label={`Show photo ${index + 1}`} onClick={() => setActive(index)} className={`aspect-[4/3] overflow-hidden rounded-xl border-2 transition ${index === active ? "border-emerald-500" : "border-transparent opacity-70 hover:opacity-100"}`}>
-                        <img className="h-full w-full object-cover" src={src} alt="" loading="lazy" />
+                    {media.map((item, index) => (
+                      <motion.button whileHover={{ scale: 1.06 }} whileTap={{ scale: 0.95 }} key={`${item.url}-${index}`} type="button" aria-label={`Show ${item.type} ${index + 1}`} onClick={() => setActive(index)} className={`relative aspect-[4/3] overflow-hidden rounded-xl border-2 transition ${index === active ? "border-emerald-500" : "border-transparent opacity-70 hover:opacity-100"}`}>
+                        {item.type === "video" ? (
+                          <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-deep text-white">
+                            <Play size={16} className="fill-current" />
+                            <span className="flex items-center gap-1 text-[9px] font-semibold uppercase tracking-wider"><Film size={10} /> Video</span>
+                          </div>
+                        ) : (
+                          <img className="h-full w-full object-cover" src={item.url} alt="" loading="lazy" />
+                        )}
                       </motion.button>
                     ))}
                   </div>
@@ -229,7 +265,7 @@ export function PropertyDetails({ id }: { id: string }) {
                     <input className={inputCls} name="phone" required type="tel" inputMode="tel" pattern="[0-9+\s\-\(\)]{10,25}" placeholder="Your mobile number" autoComplete="tel" />
                     <div className="grid grid-cols-2 gap-2">
                       <input className={inputCls} name="preferredDate" required type="date" min={today} />
-                      <select className={inputCls} name="preferredTime" required defaultValue="Morning"><option>Morning</option><option>Afternoon</option><option>Evening</option></select>
+                      <select className={inputCls} name="preferredTime" required defaultValue="Morning"><option value="Morning">Morning</option><option value="Afternoon">Afternoon</option><option value="Evening">Evening</option></select>
                     </div>
                     {visitError && <p className="text-[10px] text-red-600" role="alert">{visitError}</p>}
                     <button disabled={visitBusy} className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-forest/20 px-4 py-3 text-xs font-semibold text-forest transition hover:bg-emerald-50 disabled:cursor-wait disabled:opacity-60" type="submit">{visitBusy ? <><LoaderCircle className="animate-spin" size={15} /> Sending</> : <>Request a visit <ArrowRight size={15} /></>}</button>

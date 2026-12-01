@@ -1,6 +1,6 @@
 import { getSessionUser } from "@/lib/auth";
 import { writeAudit } from "@/lib/audit";
-import { deletePropertyImages } from "@/lib/cloudinary";
+import { deletePropertyImages, deletePropertyVideos } from "@/lib/cloudinary";
 import { connectToDatabase } from "@/lib/db";
 import { errorJson, handleApiError, json, readJson } from "@/lib/http";
 import { isValidId } from "@/lib/ids";
@@ -72,9 +72,13 @@ export async function DELETE(request: Request, context: Context) {
     if (!isValidId(id)) return errorJson("Property not found.", 404);
     const property = await Property.findById(id);
     if (!property) return errorJson("Property not found.", 404);
-    const imageIds = property.images.map((image: { publicId: string }) => image.publicId);
+    const imageIds = (property.images || []).map((image: { publicId: string }) => image.publicId);
+    const videoIds = (property.videos || []).map((video: { publicId: string }) => video.publicId);
     await property.updateOne({ status: "archived", reviewedBy: user.id, reviewedAt: new Date() });
-    await deletePropertyImages(imageIds).catch((error) => console.error("Could not delete archived property images", error));
+    await Promise.all([
+      deletePropertyImages(imageIds).catch((error) => console.error("Could not delete archived property images", error)),
+      deletePropertyVideos(videoIds).catch((error) => console.error("Could not delete archived property videos", error)),
+    ]);
     await writeAudit(user.id, "property.archived", "Property", id, `Archived ${property.referenceCode}`);
     return json({ id, status: "archived" });
   } catch (error) {

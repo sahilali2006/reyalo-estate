@@ -1,6 +1,6 @@
 import mongoose, { Schema } from "mongoose";
 
-const imageSchema = new Schema(
+const mediaSchema = new Schema(
   { url: { type: String, required: true }, publicId: { type: String, required: true } },
   { _id: false },
 );
@@ -18,7 +18,8 @@ const propertySchema = new Schema(
     bathrooms: { type: Number, min: 0, max: 30 },
     description: { type: String, trim: true, maxlength: 3000, default: "" },
     amenities: { type: [String], default: [] },
-    images: { type: [imageSchema], default: [] },
+    images: { type: [mediaSchema], default: [] },
+    videos: { type: [mediaSchema], default: [] },
     ownerName: { type: String, required: true, trim: true, maxlength: 100, select: false },
     ownerPhone: { type: String, required: true, trim: true, maxlength: 25, select: false },
     status: { type: String, enum: ["pending", "approved", "rejected", "archived"], default: "pending", index: true },
