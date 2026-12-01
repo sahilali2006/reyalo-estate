@@ -51,6 +51,15 @@ export async function uploadPropertyImages(files: File[]): Promise<StoredMedia[]
   });
 }
 
+export async function uploadSiteAsset(file: File): Promise<StoredMedia> {
+  const [uploaded] = await uploadMediaFiles([file], {
+    folder: "reyalo-estate/site",
+    resourceType: "image",
+    allowedFormats: ["jpg", "jpeg", "png", "webp"],
+  });
+  return uploaded;
+}
+
 export async function uploadPropertyVideos(files: File[]): Promise<StoredMedia[]> {
   return uploadMediaFiles(files, {
     folder: "reyalo-estate/properties/videos",

@@ -22,6 +22,7 @@ const propertySchema = new Schema(
     videos: { type: [mediaSchema], default: [] },
     ownerName: { type: String, required: true, trim: true, maxlength: 100, select: false },
     ownerPhone: { type: String, required: true, trim: true, maxlength: 25, select: false },
+    ownerEmail: { type: String, trim: true, lowercase: true, maxlength: 160, select: false },
     status: { type: String, enum: ["pending", "approved", "rejected", "archived"], default: "pending", index: true },
     submittedBy: { type: String, enum: ["owner", "admin"], default: "owner" },
     reviewedBy: { type: Schema.Types.ObjectId, ref: "User" },

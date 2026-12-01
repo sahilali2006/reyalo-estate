@@ -828,7 +828,10 @@ export default function Home() {
                     />
                   </Field>
                   <Field label="Your name"><input className={inputStyle} name="ownerName" required placeholder="Name" /></Field>
-                  <Field label="Mobile number"><input className={inputStyle} name="ownerPhone" required type="tel" pattern="[0-9+() -]{10,}" placeholder="+91 98765 43210" /></Field>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <Field label="Mobile number"><input className={inputStyle} name="ownerPhone" required type="tel" pattern="[0-9+() -]{10,}" placeholder="+91 98765 43210" /></Field>
+                    <Field label="Email address"><input className={inputStyle} name="ownerEmail" required type="email" placeholder="you@example.com" /></Field>
+                  </div>
                   {formError && <p className="rounded-xl bg-rose-50 p-3 text-xs text-rose-700">{formError}</p>}
                   <button className={`${greenButton} w-full disabled:cursor-wait disabled:opacity-60`} disabled={formBusy} type="submit">{formBusy ? "Sending…" : "Continue"} <ArrowRight size={15} /></button>
                   <small className="block text-center text-[8px] text-muted">By continuing, you agree to be contacted by our Reyalo team.</small>

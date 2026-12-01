@@ -2,6 +2,7 @@ import { getSessionUser } from "@/lib/auth";
 import { writeAudit } from "@/lib/audit";
 import { deletePropertyImages, deletePropertyVideos } from "@/lib/cloudinary";
 import { connectToDatabase } from "@/lib/db";
+import { sendPropertyStatusEmail } from "@/lib/email";
 import { errorJson, handleApiError, json, readJson } from "@/lib/http";
 import { isValidId } from "@/lib/ids";
 import { checkSameOrigin } from "@/lib/security";
@@ -20,7 +21,7 @@ export async function GET(_request: Request, context: Context) {
     const user = await getSessionUser();
     const filter = user?.role === "admin" ? { _id: id } : { _id: id, status: "approved" };
     const property = await Property.findOne(filter)
-      .select(user?.role === "admin" ? "+ownerName +ownerPhone" : "-ownerName -ownerPhone")
+      .select(user?.role === "admin" ? "+ownerName +ownerPhone +ownerEmail" : "-ownerName -ownerPhone -ownerEmail")
       .lean();
     if (!property) return errorJson("Property not found.", 404);
     return json(property);
@@ -49,10 +50,25 @@ export async function PATCH(request: Request, context: Context) {
     await connectToDatabase();
     const { id } = await context.params;
     if (!isValidId(id)) return errorJson("Property not found.", 404);
+    const existing = await Property.findById(id).select("status");
+    if (!existing) return errorJson("Property not found.", 404);
     const updates = { ...input.data, ...(input.data.status ? { reviewedBy: user.id, reviewedAt: new Date() } : {}) };
-    const property = await Property.findByIdAndUpdate(id, updates, { new: true, runValidators: true }).select("+ownerName +ownerPhone");
+    const property = await Property.findByIdAndUpdate(id, updates, { new: true, runValidators: true }).select("+ownerName +ownerPhone +ownerEmail");
     if (!property) return errorJson("Property not found.", 404);
     await writeAudit(user.id, "property.updated", "Property", id, `Updated ${property.referenceCode}`);
+    if (input.data.status && input.data.status !== existing.status && property.ownerEmail) {
+      await sendPropertyStatusEmail({
+        to: property.ownerEmail,
+        ownerName: property.ownerName,
+        propertyId: String(property._id),
+        propertyTitle: property.title,
+        referenceCode: property.referenceCode,
+        listingType: property.listingType,
+        city: property.city,
+        locality: property.locality,
+        status: input.data.status,
+      });
+    }
     return json(property);
   } catch (error) {
     return handleApiError(error);

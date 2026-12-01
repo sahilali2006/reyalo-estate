@@ -300,6 +300,7 @@ const EN_TO_HI: Record<string, string> = {
   "Photos & videos (optional)": "फ़ोटो और वीडियो (वैकल्पिक)",
   "Your name": "आपका नाम",
   "Mobile number": "मोबाइल नंबर",
+  "Email address": "ईमेल पता",
   "Select 1 or more photos": "फ़ोटो चुनें",
   "Add more photos": "और फ़ोटो जोड़ें",
   "Add property video": "वीडियो जोड़ें",

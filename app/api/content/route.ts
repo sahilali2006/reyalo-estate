@@ -7,7 +7,7 @@ export async function GET() {
   try {
     await connectToDatabase();
     const content = await SiteContent.findOne({ key: "main" }).select("-key -updatedBy").lean();
-    return json(content || defaultSiteContent);
+    return json({ ...defaultSiteContent, ...(content || {}) });
   } catch (error) {
     return handleApiError(error);
   }

@@ -1,6 +1,7 @@
 import { requireRole } from "@/lib/auth";
 import { writeAudit } from "@/lib/audit";
 import { connectToDatabase } from "@/lib/db";
+import { sendPropertyStatusEmail } from "@/lib/email";
 import { errorJson, handleApiError, json, readJson } from "@/lib/http";
 import { cleanupUploadedMedia, processPropertyMediaForm, type UploadedPropertyMedia } from "@/lib/property-media";
 import { referenceCode } from "@/lib/refs";
@@ -18,6 +19,7 @@ const createSchema = z.object({
   size: z.string().trim().min(2).max(40),
   ownerName: z.string().trim().min(2).max(100),
   ownerPhone: z.string().trim().regex(/^[0-9+()\s-]{10,25}$/),
+  ownerEmail: z.union([z.string().trim().email().max(160), z.literal("")]).optional(),
   description: z.string().trim().max(3000).optional(),
 });
 
@@ -29,7 +31,7 @@ export async function GET(request: Request) {
     const params = new URL(request.url).searchParams;
     const status = params.get("status");
     const filter = status && ["pending", "approved", "rejected", "archived"].includes(status) ? { status } : {};
-    const items = await Property.find(filter).select("+ownerName +ownerPhone").sort({ createdAt: -1 }).limit(150).lean();
+    const items = await Property.find(filter).select("+ownerName +ownerPhone +ownerEmail").sort({ createdAt: -1 }).limit(150).lean();
     return json({ items });
   } catch (error) {
     return handleApiError(error);
@@ -60,6 +62,7 @@ export async function POST(request: Request) {
       await connectToDatabase();
       const property = await Property.create({
         ...input.data,
+        ownerEmail: input.data.ownerEmail || undefined,
         images: uploaded.images,
         videos: uploaded.videos,
         status: "pending",
@@ -67,6 +70,19 @@ export async function POST(request: Request) {
         referenceCode: referenceCode("RE"),
       });
       await writeAudit(user.id, "property.created", "Property", String(property._id), `Created ${property.referenceCode}`);
+      if (property.ownerEmail) {
+        await sendPropertyStatusEmail({
+          to: property.ownerEmail,
+          ownerName: property.ownerName,
+          propertyId: String(property._id),
+          propertyTitle: property.title,
+          referenceCode: property.referenceCode,
+          listingType: property.listingType,
+          city: property.city,
+          locality: property.locality,
+          status: "pending",
+        });
+      }
       return json(property, 201);
     }
 
@@ -75,11 +91,25 @@ export async function POST(request: Request) {
     await connectToDatabase();
     const property = await Property.create({
       ...input.data,
+      ownerEmail: input.data.ownerEmail || undefined,
       status: "pending",
       submittedBy: "admin",
       referenceCode: referenceCode("RE"),
     });
     await writeAudit(user.id, "property.created", "Property", String(property._id), `Created ${property.referenceCode}`);
+    if (property.ownerEmail) {
+      await sendPropertyStatusEmail({
+        to: property.ownerEmail,
+        ownerName: property.ownerName,
+        propertyId: String(property._id),
+        propertyTitle: property.title,
+        referenceCode: property.referenceCode,
+        listingType: property.listingType,
+        city: property.city,
+        locality: property.locality,
+        status: "pending",
+      });
+    }
     return json(property, 201);
   } catch (error) {
     await cleanupUploadedMedia(uploaded);

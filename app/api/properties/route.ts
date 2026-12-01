@@ -1,4 +1,5 @@
 ﻿import { connectToDatabase } from "@/lib/db";
+import { sendPropertyStatusEmail } from "@/lib/email";
 import { cleanupUploadedMedia, processPropertyMediaForm, type UploadedPropertyMedia } from "@/lib/property-media";
 import { errorJson, handleApiError, json } from "@/lib/http";
 import { checkSameOrigin, rateLimit } from "@/lib/security";
@@ -52,6 +53,7 @@ const submissionSchema = z.object({
   size: z.string().trim().min(2).max(40),
   ownerName: z.string().trim().min(2).max(100),
   ownerPhone: z.string().trim().regex(/^[0-9+()\s-]{10,25}$/),
+  ownerEmail: z.union([z.string().trim().email().max(160), z.literal("")]).optional(),
 });
 
 export async function POST(request: Request) {
@@ -73,6 +75,7 @@ export async function POST(request: Request) {
     await connectToDatabase();
     const property = await Property.create({
       ...input.data,
+      ownerEmail: input.data.ownerEmail || undefined,
       title: `${input.data.propertyType} in ${input.data.locality}`,
       images: uploaded.images,
       videos: uploaded.videos,
@@ -80,6 +83,19 @@ export async function POST(request: Request) {
       status: "pending",
       referenceCode: referenceCode("RE"),
     });
+    if (property.ownerEmail) {
+      await sendPropertyStatusEmail({
+        to: property.ownerEmail,
+        ownerName: property.ownerName,
+        propertyId: String(property._id),
+        propertyTitle: property.title,
+        referenceCode: property.referenceCode,
+        listingType: property.listingType,
+        city: property.city,
+        locality: property.locality,
+        status: "pending",
+      });
+    }
     return json({ id: String(property._id), referenceCode: property.referenceCode, status: property.status }, 201);
   } catch (error) {
     await cleanupUploadedMedia(uploaded);
